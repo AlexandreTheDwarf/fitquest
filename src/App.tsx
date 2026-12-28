@@ -25,6 +25,9 @@ const starterExercises: Exercise[] = [
   { id: "seated-row", name: "Tirage horizontal", area: "Dos", sets: 2, reps: 10, note: "Garder une position confortable et maîtrisée.", icon: "🧲" },
   { id: "abductor", name: "Abducteurs", area: "Fessiers", sets: 2, reps: 12, note: "Petit mouvement maîtrisé, sans forcer.", icon: "🍑" },
   { id: "bike", name: "Vélo", area: "Cardio", sets: 1, reps: 8, note: "8 minutes à allure facile.", icon: "🚴" },
+  { id: "treadmill-warmup", name: "Tapis de marche — échauffement", area: "Cardio", sets: 1, reps: 5, note: "Marche facile, tapis à plat, vitesse confortable. Utilise le clip de sécurité.", icon: "🚶" },
+  { id: "treadmill-cooldown", name: "Tapis de marche — retour au calme", area: "Cardio", sets: 1, reps: 5, note: "Facultatif : marche douce, ralentis progressivement.", icon: "🚶" },
+  { id: "treadmill", name: "Tapis de marche", area: "Cardio", sets: 1, reps: 15, note: "Repère : 10 à 15 minutes si confortable. Tapis à plat au départ, allure permettant de parler, aucune obligation de courir. Utilise le clip de sécurité.", icon: "🚶" },
   { id: "glute-bridge", name: "Pont fessier", area: "Fessiers", sets: 2, reps: 12, note: "Mouvement contrôlé, sans cambrer.", icon: "🍑" },
   { id: "hip-abductor", name: "Machine abducteurs", area: "Fessiers", sets: 2, reps: 12, note: "Charge légère au départ, amplitude confortable.", icon: "🍑" },
   { id: "glute-kickback", name: "Kickback à la poulie", area: "Fessiers", sets: 2, reps: 10, note: "De chaque côté, sans élan.", icon: "🦵" },
@@ -33,11 +36,38 @@ const starterExercises: Exercise[] = [
   { id: "chest-press-machine", name: "Chest press guidée", area: "Haut du corps", sets: 2, reps: 10, note: "Réglage confortable, épaules relâchées.", icon: "💪" },
   { id: "lat-pulldown", name: "Tirage vertical", area: "Haut du corps", sets: 2, reps: 10, note: "Tirer sans à-coups, buste stable.", icon: "💪" }
 ];
+type VisualGuide = { file: string; author: string; license: string; image?: string; guide?: string; authorUrl?: string };
+const treadmillGuide: VisualGuide = { file: "Treadmill-gym.jpg", author: "GhoziSeptiandri", license: "CC BY-SA 4.0", image: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/Treadmill-gym.jpg/330px-Treadmill-gym.jpg" };
+const visualGuides: Record<string, VisualGuide> = {
+  "treadmill": treadmillGuide, "treadmill-warmup": treadmillGuide, "treadmill-cooldown": treadmillGuide,
+  "glute-bridge": { file: "Glute-bridge.png", author: "Marianne Gilbak", license: "CC BY-SA 4.0", image: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Glute-bridge.png/500px-Glute-bridge.png" },
+  "hip-abductor": { file: "Hip_abductor_machine.jpg", author: "Teemeah", license: "CC BY-SA 4.0", image: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Hip_abductor_machine.jpg/500px-Hip_abductor_machine.jpg" },
+  "glute-kickback": { file: "One_legged_cable_kickback_1.svg", author: "Everkinetic", license: "CC BY-SA 3.0", guide: "https://commons.wikimedia.org/wiki/File:One_legged_cable_kickback_2.svg" },
+  "leg-press": { file: "Leg_press_machine.jpg", author: "Teemeah", license: "CC BY-SA 4.0", guide: "https://www.basic-fit.com/fr-be/accueil-chaleureux" },
+  "leg-curl": { file: "Lying_leg_curl_machine_1.svg", author: "Everkinetic", license: "CC BY-SA 3.0", image: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Lying_leg_curl_machine_1.svg/330px-Lying_leg_curl_machine_1.svg.png", guide: "https://commons.wikimedia.org/wiki/File:Muscle_Strengthening_at_the_Gym_-_Leg_Curl.webm" },
+  "leg-extension": { file: "Leg_Extension.jpg", author: "Aliva Sahoo", license: "CC BY-SA 4.0" },
+  "chest-press-machine": { file: "Muscle_Strengthening_at_the_Gym_-_Chest_Press.webm", author: "CDC", license: "Domaine public", image: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Muscle_Strengthening_at_the_Gym_-_Chest_Press.webm/250px-Muscle_Strengthening_at_the_Gym_-_Chest_Press.webm.jpg", guide: "https://commons.wikimedia.org/wiki/File:Muscle_Strengthening_at_the_Gym_-_Chest_Press.webm" },
+  "seated-row": { file: "Woman_using_a_seated_cable_row_machine_at_the_gym.jpg", author: "Miguel Angel Omaña Rojas", license: "CC0", image: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Woman_using_a_seated_cable_row_machine_at_the_gym.jpg/330px-Woman_using_a_seated_cable_row_machine_at_the_gym.jpg" },
+  "lat-pulldown": { file: "Lat_pulldown_machine_20180112.jpg", author: "Santeri Viinamäki", license: "CC BY-SA 4.0", image: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Lat_pulldown_machine_20180112.jpg/500px-Lat_pulldown_machine_20180112.jpg" }
+};
+function ExerciseVisual({ id }: { id: string }) {
+  const visual = visualGuides[id];
+  const [failed, setFailed] = useState(false);
+  if (!visual) return null;
+  const source = "https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(visual.file);
+  const licenseUrl = visual.license === "CC0" ? "https://creativecommons.org/publicdomain/zero/1.0/" : visual.license === "CC BY-SA 3.0" ? "https://creativecommons.org/licenses/by-sa/3.0/" : visual.license === "CC BY-SA 4.0" ? "https://creativecommons.org/licenses/by-sa/4.0/" : source;
+  return <div style={{margin:"10px 0",fontSize:12,lineHeight:1.5}}>
+    {visual.image && !failed && <a href={source} target="_blank" rel="noopener noreferrer"><img src={visual.image} alt="Repère visuel de la machine ou de l'exercice" loading="lazy" onError={() => setFailed(true)} style={{display:"block",width:"100%",maxHeight:190,objectFit:"contain",background:"#eee",borderRadius:10}}/></a>}
+    <a href={source} target="_blank" rel="noopener noreferrer" style={{color:"#c8b3ff",display:"inline-block",padding:"7px 0"}}>📷 Voir le repère visuel ↗</a>
+    {visual.guide && <><br/><a href={visual.guide} target="_blank" rel="noopener noreferrer" style={{color:"#c8b3ff"}}>Voir le guide / mouvement ↗</a></>}
+    <small style={{display:"block",color:"#b9afcc"}}>{visual.author} · <a href={licenseUrl} target="_blank" rel="noopener noreferrer" style={{color:"inherit"}}>{visual.license}</a> · Wikimedia Commons</small>
+  </div>;
+}
 const workoutPlans = [
-  { id: "glutes", name: "Fessiers", emoji: "🍑", duration: "30–40 min", description: "Une séance douce pour découvrir les mouvements.", exerciseIds: ["glute-bridge", "hip-abductor", "glute-kickback"] },
-  { id: "legs", name: "Jambes", emoji: "🦵", duration: "30–40 min", description: "Renforcement guidé, à charge confortable.", exerciseIds: ["leg-press", "leg-curl", "leg-extension"] },
-  { id: "upper", name: "Haut du corps", emoji: "💪", duration: "25–35 min", description: "Un parcours simple sur machines guidées.", exerciseIds: ["chest-press-machine", "seated-row", "lat-pulldown"] },
-  { id: "cardio", name: "Cardio tranquille", emoji: "💗", duration: "15–25 min", description: "Bouger à une allure où l'on peut encore parler.", exerciseIds: ["bike"] }
+  { id: "glutes", name: "Fessiers", emoji: "🍑", duration: "30–40 min", description: "Une séance douce pour découvrir les mouvements.", exerciseIds: ["treadmill-warmup", "hip-abductor", "glute-bridge", "glute-kickback", "treadmill-cooldown"] },
+  { id: "legs", name: "Jambes", emoji: "🦵", duration: "30–40 min", description: "Renforcement guidé, à charge confortable.", exerciseIds: ["treadmill-warmup", "leg-press", "leg-curl", "leg-extension", "treadmill-cooldown"] },
+  { id: "upper", name: "Haut du corps", emoji: "💪", duration: "25–35 min", description: "Un parcours simple sur machines guidées.", exerciseIds: ["treadmill-warmup", "chest-press-machine", "seated-row", "lat-pulldown", "treadmill-cooldown"] },
+  { id: "cardio", name: "Cardio — tapis de marche", emoji: "💗", duration: "10–15 min", description: "Marcher à une allure confortable, sans obligation de courir.", exerciseIds: ["treadmill"] }
 ];
 
 const starterRewards: Reward[] = [
@@ -287,7 +317,7 @@ export default function App() {
       </section>}
 
       {tab === "workout" && <section className="page">
-        <div className="section-intro"><span className="eyebrow">TON PROGRAMME DU JOUR</span><h2>{selectedPlan ? workoutPlans.find(plan => plan.id === selectedPlan)?.name : "Quelle aventure aujourd'hui ?"}</h2><p>{selectedPlan ? "Voici les exercices prévus. Adapte toujours les réglages à ton confort." : "Choisis une séance préparée pour toi : les machines et les répétitions seront déjà organisées."}</p></div>
+        <div className="section-intro"><span className="eyebrow">TON PROGRAMME DU JOUR</span><h2>{selectedPlan ? workoutPlans.find(plan => plan.id === selectedPlan)?.name : "Quelle aventure aujourd'hui ?"}</h2><p>{selectedPlan ? "Voici les exercices prévus. Les photos sont des exemples : les modèles peuvent varier. Fais-toi montrer les réglages en salle. Échauffement et retour au calme facultatifs selon ton confort." : "Choisis une séance préparée pour toi : les machines et les répétitions seront déjà organisées."}</p></div>
         <div className="workout-layout">
           <div className="panel">
             {summary && <p role="status" className="gentle-note">🏆 {summary}</p>}
@@ -296,7 +326,7 @@ export default function App() {
               <div className="plan-grid">{workoutPlans.map(plan => <button className="plan-card" key={plan.id} onClick={() => { setSelectedPlan(plan.id); setSummary(""); }}><span className="plan-emoji">{plan.emoji}</span><b>{plan.name}</b><small>{plan.description}</small><span className="plan-duration">{plan.duration} · {plan.exerciseIds.length} exercices</span><span className="plan-open">Voir la séance →</span></button>)}</div>
             </> : <>
               <div className="panel-heading"><div><span className="eyebrow">TA SÉANCE</span><h3>{workoutPlans.find(plan => plan.id === selectedPlan)?.emoji} {workoutPlans.find(plan => plan.id === selectedPlan)?.name}</h3></div><button className="text-button" onClick={() => { if (active && !window.confirm("Quitter cet exercice sans enregistrer les séries en cours ?")) return; setActive(null); setSelectedPlan(null); setFinishedExercises([]); setPlanXp(0); setRunning(false); setRestRunning(false); }}>← Toutes les séances</button></div>
-              {planExercises.map((exercise, index) => <div className="machine-card" key={exercise.id}><div className="machine-icon">{index + 1}</div><div className="machine-detail"><b>{exercise.name}</b><small>{exercise.area === "Cardio" ? "Durée libre · repère : 8 min" : `${exercise.sets} séries · ${exercise.reps} répétitions prévues`}</small><p>{exercise.note}</p></div><button className="outline small-btn" disabled={finishedExercises.includes(exercise.id) || active?.id === exercise.id} onClick={() => startExercise(exercise)}>{finishedExercises.includes(exercise.id) ? "✓ Fait" : active?.id === exercise.id ? "En cours" : "Démarrer"}</button></div>)}
+              {planExercises.map((exercise, index) => <div className="machine-card" key={exercise.id}><div className="machine-icon">{index + 1}</div><div className="machine-detail"><b>{exercise.name}</b><small>{exercise.area === "Cardio" ? `Durée libre · repère : ${exercise.reps} min` : `${exercise.sets} séries · ${exercise.reps} répétitions prévues`}</small><p>{exercise.note}</p><ExerciseVisual id={exercise.id}/></div><button className="outline small-btn" disabled={finishedExercises.includes(exercise.id) || active?.id === exercise.id} onClick={() => startExercise(exercise)}>{finishedExercises.includes(exercise.id) ? "✓ Fait" : active?.id === exercise.id ? "En cours" : "Démarrer"}</button></div>)}
               <p className="gentle-note">{finishedExercises.length}/{planExercises.length} exercices enregistrés · {planXp} XP</p>
               <button className="complete-button" disabled={Boolean(active) || finishedExercises.length === 0} onClick={finishPlan}><Check size={16}/> Terminer la séance{finishedExercises.length < planExercises.length ? " (même partielle)" : ""}</button>
             </>}
@@ -306,7 +336,7 @@ export default function App() {
             <div className="timer-heading"><Timer/><span>CHRONOMÈTRE DE SÉANCE</span></div><div className="timer-display">{fmt(elapsed)}</div><p>Prends le temps qu'il te faut.</p>
             <div className="timer-actions"><button className="primary" onClick={() => setRunning(value => !value)}>{running ? <Pause size={16}/> : <Play size={16}/>} {running ? "Pause" : "Démarrer"}</button><button className="icon-button" onClick={() => { setElapsed(0); setRunning(false); }} aria-label="Réinitialiser"><RotateCcw size={17}/></button></div>
             {active && <div className="active-quest">
-              <span className="eyebrow">EXERCICE EN COURS</span><b>{active.name}</b><small>{isCardio ? "Durée libre, à ton rythme" : `${active.reps} répétitions prévues par série · charge libre`}</small>
+              <span className="eyebrow">EXERCICE EN COURS</span><b>{active.name}</b><ExerciseVisual key={active.id} id={active.id}/><small>{isCardio ? "Durée libre, à ton rythme" : `${active.reps} répétitions prévues par série · charge libre`}</small>
               {!isCardio && <><div className="set-tracker">{Array.from({ length: active.sets }, (_, index) => <div className={completedSets[index] ? "set-row set-done" : "set-row"} key={index}>
                 <span className="set-number">Série {index + 1}<label className="weight-field"><input aria-label={`Répétitions série ${index + 1}`} type="number" min="1" step="1" inputMode="numeric" value={setReps[index] ?? ""} onChange={event => setSetReps(values => values.map((value, i) => i === index ? event.target.value : value))}/><small>reps</small></label></span>
                 <label className="weight-field"><input aria-label={`Charge série ${index + 1} en kg`} type="number" min="0" step="any" inputMode="decimal" placeholder="kg" value={setWeights[index] ?? ""} onChange={event => setSetWeights(values => values.map((value, i) => i === index ? event.target.value : value))}/><small>kg</small></label>
@@ -316,7 +346,7 @@ export default function App() {
               <button className="complete-button" disabled={isCardio ? elapsed < 1 : !completedSets.some(Boolean)} onClick={() => logExercise(active)}><Check size={16}/> {isCardio ? "Enregistrer mon cardio" : `Enregistrer ${completedSets.filter(Boolean).length}/${active.sets} séries`} · XP</button>
             </div>}
             <div className="rest-box"><div><span className="eyebrow">TEMPS DE REPOS</span><strong>{fmt(restRemaining)}</strong></div><div className="timer-actions"><button className="outline" onClick={() => { setRestRemaining(60); setRestRunning(false); }}>60 sec</button><button className="outline" onClick={() => { setRestRemaining(90); setRestRunning(false); }}>90 sec</button><button className="icon-button" onClick={() => setRestRunning(value => !value)} aria-label="Démarrer ou mettre en pause le repos">{restRunning ? <Pause size={15}/> : <Play size={15}/>}</button></div></div>
-            <div className="gentle-note">💜 <span>Ton corps donne le tempo. Les séances sont des exemples, pas des prescriptions. En cas de douleur au dos, demande conseil à un professionnel de santé avant de suivre un programme. Arrête tout mouvement qui provoque ou augmente une douleur.</span></div>
+            <div className="gentle-note">💜 <span>Ton corps donne le tempo. Les séances sont des exemples, pas des prescriptions. Les charges et les durées sont libres. Les images servent à identifier le matériel, pas à remplacer une démonstration. En cas de douleur au dos, demande conseil à un professionnel de santé avant de suivre un programme. Arrête tout mouvement qui provoque ou augmente une douleur.</span></div>
           </div>
         </div>
         {admin && <div className="panel admin-panel"><div className="panel-heading"><div><span className="eyebrow">ADMINISTRATION</span><h3>Ajouter une machine / un exercice</h3></div><Settings/></div>
