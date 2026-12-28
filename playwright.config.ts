@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test"
 
 const baseURL = "http://127.0.0.1:4173/fitquest/"
+const webkit = process.env.FITQUEST_BROWSER === "webkit"
 export default defineConfig({
   testDir: "./tests",
   testMatch: "**/*.spec.ts",
@@ -8,7 +9,8 @@ export default defineConfig({
   webServer: { command: "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort", url: baseURL },
   use: {
     baseURL,
-    launchOptions: { executablePath: process.env.CHROMIUM_PATH },
+    browserName: webkit ? "webkit" : "chromium",
+    launchOptions: { executablePath: webkit ? process.env.WEBKIT_PATH : process.env.CHROMIUM_PATH },
     isMobile: true,
     hasTouch: true,
     screenshot: "only-on-failure",

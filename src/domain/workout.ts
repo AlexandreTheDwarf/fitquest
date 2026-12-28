@@ -10,6 +10,7 @@ import {
   type Exercise,
 } from "./model"
 import { earn } from "./progress"
+import { pressStep } from "./programs"
 
 export const fmt = (seconds: number) =>
   [Math.floor(seconds / 60), Math.floor(seconds % 60)].map((n) => String(n).padStart(2, "0")).join(":")
@@ -52,6 +53,10 @@ export function pause(d: Draft, now: number) {
     since: d.since === null ? now : null,
   }
 }
+function betweenPlacements(d: Draft) {
+  const next = d.steps[d.index + 1]
+  return !!next && pressStep(d.steps[d.index].exercise) && pressStep(next.exercise)
+}
 export function check(d: Draft, index: number, now: number): Draft {
   const s = d.steps[d.index],
     r = s.rows[index]
@@ -60,7 +65,11 @@ export function check(d: Draft, index: number, now: number): Draft {
     ...s,
     rows: s.rows.map((r, i) => (i === index ? { ...r, done: true } : r)),
   }))
-  if (d.autoRest && s.exercise.rest && next.steps[d.index].rows.some((r) => !r.done))
+  if (
+    d.autoRest &&
+    s.exercise.rest &&
+    (next.steps[d.index].rows.some((r) => !r.done) || betweenPlacements(d))
+  )
     return { ...next, restUntil: now + s.exercise.rest * 1000 }
   return next
 }
@@ -106,7 +115,9 @@ function closeStep(d: Draft, now: number, saveCardio: boolean): Draft | null {
 export function advance(d: Draft, now: number, saveCardio = false): Draft {
   if (d.index + 1 >= d.steps.length || d.since === null) return d
   const closed = closeStep(d, now, saveCardio)
-  return closed ? { ...closed, index: d.index + 1, since: now } : d
+  // Le repos d’une série de presse continue pendant le changement de placement.
+  const restUntil = betweenPlacements(d) && remaining(d, now) > 0 ? d.restUntil : null
+  return closed ? { ...closed, index: d.index + 1, since: now, restUntil } : d
 }
 export function finish(state: State, id: string, now: number, saveCardio = false): State {
   const d = state.active

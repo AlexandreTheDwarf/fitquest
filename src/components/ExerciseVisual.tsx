@@ -1,4 +1,5 @@
-import type { Exercise } from "../domain/model"
+import { isPressArt, type Exercise } from "../domain/model"
+import { PressDrawing } from "./Press"
 
 // Dessins vectoriels originaux. Les silhouettes indiquent l’orientation du matériel.
 const frame = "#b4a7e6",
@@ -199,6 +200,41 @@ function Drawing({ art }: { art: Exercise["art"] }) {
           <Beam d="M70 115H79M121 115H130" color={shoe} />
         </>
       )
+    case "calf-raise":
+      return (
+        <>
+          <Beam d="M145 120V42H180M134 120H190" />
+          <Beam d="M82 61L86 103 102 115" w={12} color={leg} />
+          <Beam d="M85 105L101 116H110" w={8} color={shoe} />
+          <Beam d="M82 62L82 35" w={16} color={shirt} />
+          <Head x={84} y={17} />
+          <Beam d="M84 34L113 48 146 42" color={skin} />
+          <Beam d="M57 100V74M49 82L57 74 65 82" color={leg} w={4} />
+        </>
+      )
+    case "seated-curl":
+      return (
+        <>
+          <Seat />
+          <Seated arms="M74 39L78 62 101 34" />
+          <Beam d="M89 25L114 43" w={5} />
+          <Beam d="M83 31L93 18M108 51L119 36" w={10} color={pad} />
+          <Beam d="M138 58L136 36M130 45L136 36 144 44" color={leg} w={4} />
+        </>
+      )
+    case "triceps-pushdown":
+      return (
+        <>
+          <Stack x={174} />
+          <Beam d="M174 21L125 12 118 68" w={3} />
+          <Beam d="M119 67L104 81M119 67L132 81" w={6} color={pad} />
+          <Beam d="M86 66L77 114M88 66L103 114" color={leg} w={10} />
+          <Beam d="M77 116h12M103 116h13" color={shoe} w={7} />
+          <Beam d="M85 63L87 33" w={16} color={shirt} />
+          <Head x={89} y={16} />
+          <Beam d="M89 34L90 57 107 78M94 34L103 55 130 78" color={skin} />
+        </>
+      )
     case "free":
       return (
         <g transform="rotate(-25 110 65)">
@@ -210,6 +246,17 @@ function Drawing({ art }: { art: Exercise["art"] }) {
   }
 }
 export function ExerciseVisual({ exercise: e }: { exercise: Exercise }) {
+  if (isPressArt(e.art) && !e.photo)
+    return (
+      <svg
+        className="visual"
+        role="img"
+        aria-label={"Illustration · " + e.name + " · plateforme vue depuis le siège"}
+        viewBox="0 0 316 136"
+      >
+        <PressDrawing art={e.art} />
+      </svg>
+    )
   if (e.photo) return <img className="visual" src={e.photo} alt={e.name} />
   return (
     <svg className="visual" role="img" aria-label={"Illustration · " + e.name} viewBox="0 0 220 136">

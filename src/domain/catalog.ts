@@ -1,29 +1,47 @@
-import type { Exercise, Plan, Reward, State } from "./model"
+import { pressArts, type PressArt, type Exercise, type Plan, type Reward, type State } from "./model"
 const workoutPlans: Plan[] = [
   {
     id: "glutes",
     name: "Fessiers",
-    duration: "30–40 min",
-    description: "Une séance douce pour découvrir les mouvements.",
-    exerciseIds: ["treadmill-warmup", "hip-abductor", "glute-bridge", "glute-kickback", "treadmill-cooldown"],
+    duration: "35–45 min",
+    description: "Marche en option, presse, abducteurs, pont fessier et extension de hanche à la poulie.",
+    exerciseIds: [
+      "treadmill-warmup",
+      ...pressArts,
+      "hip-abductor",
+      "glute-bridge",
+      "glute-kickback",
+      "treadmill-cooldown",
+    ],
   },
   {
     id: "legs",
     name: "Jambes",
     duration: "30–40 min",
-    description: "Renforcement guidé, à charge confortable.",
-    exerciseIds: ["treadmill-warmup", "leg-press", "leg-curl", "leg-extension", "treadmill-cooldown"],
+    description:
+      "Commence par la presse classique. Travaille ensuite l’arrière puis l’avant des cuisses, avec les mollets en option.",
+    exerciseIds: [
+      "treadmill-warmup",
+      "leg-press",
+      "leg-curl",
+      "leg-extension",
+      "calf-raise",
+      "treadmill-cooldown",
+    ],
   },
   {
     id: "upper",
     name: "Haut du corps",
-    duration: "25–35 min",
-    description: "Un parcours simple sur machines guidées.",
+    duration: "30–40 min",
+    description:
+      "Une poussée et deux tirages pour la poitrine et le dos. Pour finir, choisis si tu veux travailler les biceps et les triceps.",
     exerciseIds: [
       "treadmill-warmup",
       "chest-press-machine",
       "seated-row",
       "lat-pulldown",
+      "seated-curl",
+      "triceps-pushdown",
       "treadmill-cooldown",
     ],
   },
@@ -31,7 +49,8 @@ const workoutPlans: Plan[] = [
     id: "cardio",
     name: "Cardio",
     duration: "Durée libre",
-    description: "Tapis de marche ou vélo, à ton allure.",
+    description:
+      "Sur tapis ou vélo, commence tranquillement, puis choisis une allure qui te permet de parler. Ralentis avant de t’arrêter.",
     exerciseIds: ["treadmill"],
   },
 ]
@@ -88,6 +107,90 @@ const treadmill: Exercise = {
   ),
   cardio: true,
 }
+function press(id: PressArt, placement: string, english: string, setup: string, reps: number): Exercise {
+  return {
+    ...machine(
+      id,
+      "Presse · " + placement,
+      english,
+      "Fessiers · cuisses",
+      setup,
+      "Garde les pieds à plat, le dos et le bassin en appui. Les genoux suivent les pointes des pieds. Pousse sans bloquer les genoux. Freine le retour et arrête la descente avant que le bassin ne bascule.",
+      "Garde ton placement habituel ou passe au pont fessier.",
+      reps,
+      1,
+    ),
+    rest: 90,
+    optional: id === "press-high-wide",
+  }
+}
+export const additions: Exercise[] = [
+  press(
+    "press-center",
+    "pieds centrés",
+    "Leg press · neutral stance",
+    "Place les deux pieds au milieu de la plateforme, à peu près à largeur de hanches.",
+    10,
+  ),
+  press(
+    "press-high",
+    "pieds hauts",
+    "Leg press · higher stance",
+    "Place les pieds un peu au-dessus du milieu, à largeur de hanches. Garde les pointes à distance du bord.",
+    10,
+  ),
+  press(
+    "press-wide",
+    "pieds écartés",
+    "Leg press · wider stance",
+    "À mi-hauteur, écarte légèrement les pieds au-delà de la largeur de hanches. Laisse les pointes s’ouvrir naturellement.",
+    8,
+  ),
+  press(
+    "press-high-wide",
+    "hauts et écartés",
+    "Leg press · higher and wider stance",
+    "Place les deux pieds un peu plus haut et un peu plus écartés, bien à l’intérieur de la plateforme. Évite les positions extrêmes.",
+    8,
+  ),
+  {
+    ...machine(
+      "calf-raise",
+      "Mollets debout avec appui",
+      "Supported calf raise",
+      "Mollets",
+      "Debout sur un sol plat, tiens un support fixe à deux mains et garde les pieds à largeur de hanches.",
+      "Monte doucement sur la pointe des pieds puis repose les talons sans rebond.",
+      "Élévations des talons assise sur un banc stable",
+      12,
+    ),
+    optional: true,
+  },
+  {
+    ...machine(
+      "seated-curl",
+      "Flexion des bras assise",
+      "Seated dumbbell curl",
+      "Biceps · avant-bras",
+      "Assieds-toi sur un banc avec dossier, pieds au sol. Garde les coudes près des côtes.",
+      "Plie les coudes, paumes vers le haut, sans balancer le buste. Redescends lentement.",
+      "Machine à biceps assise",
+    ),
+    optional: true,
+  },
+  {
+    ...machine(
+      "triceps-pushdown",
+      "Extension des bras à la poulie",
+      "Cable triceps pushdown",
+      "Triceps",
+      "Face à la poulie haute, prends la corde, coudes près du corps et épaules relâchées.",
+      "Descends les mains vers les cuisses sans avancer les épaules. Laisse les avant-bras remonter doucement.",
+      "Machine à triceps assise",
+    ),
+    optional: true,
+  },
+]
 export const starterExercises: Exercise[] = [
   { ...treadmill, id: "treadmill-warmup", name: "Échauffement sur tapis", optional: true, reps: 5 },
   machine(
@@ -198,6 +301,7 @@ export const starterExercises: Exercise[] = [
     ),
     cardio: true,
   },
+  ...additions,
 ]
 export const initial: State = {
   totalXp: 0,

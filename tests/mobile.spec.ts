@@ -35,7 +35,8 @@ test("fermeture et reprise hors ligne, séries et bilan", async ({ page, context
   await reopened.reload()
   await button(reopened, /Retrouver ma séance/).click()
   await button(reopened, "Reprendre").click()
-  await button(reopened, "Exercice suivant").click()
+  await button(reopened, "Placement suivant").click()
+  await expect(reopened.getByRole("heading", { name: "Presse · pieds hauts" })).toBeVisible()
   reopened.once("dialog", (dialog) => dialog.accept())
   await button(reopened, "Terminer la séance").click()
   await expect(reopened.getByText("Séance partielle")).toBeVisible()
@@ -48,11 +49,20 @@ test("fermeture et reprise hors ligne, séries et bilan", async ({ page, context
   await expect(reopened.getByText(/8 rép. × 5.5 kg/).first()).toBeVisible()
   await fits(reopened)
 })
-test("cardio et alternative", async ({ page }) => {
+test("semaine modulable, cardio libre et alternative", async ({ page }, info) => {
   await page.goto("./")
-  await button(page, /Cardio/).click()
+  await ready(page)
+  await button(page, "Séances").click()
+  await page.getByText("Exemple de semaine").click()
+  const week = page.locator(".week-example")
+  await expect(week.getByRole("button")).toHaveCount(4)
+  await week.screenshot({ path: info.outputPath("semaine.png") })
+  await button(page, /Dimanche.*Cardio/).click()
+  await expect(page.getByText("Exemple sur 10 min · durée libre")).toBeVisible()
   await button(page, "Vélo").click()
+  await expect(page.getByText("Exemple sur 8 min · durée libre")).toBeVisible()
   await button(page, "Démarrer la séance").click()
+  await expect(page.locator('.cardio-guide [aria-current="step"]')).toContainText("Départ tranquille")
   await page.getByLabel("Durée (min)").fill("12")
   await page.getByLabel("Vitesse (km/h)").fill("5")
   await page.getByLabel("Distance (km)").fill("1")
@@ -92,7 +102,7 @@ test("migration, import contrôlé, secours et export", async ({ page }) => {
   const stream = await (await download).createReadStream()
   let json = ""
   for await (const chunk of stream) json += chunk
-  expect(JSON.parse(json)).toMatchObject({ schemaVersion: 2, data: { totalXp: 123 } })
+  expect(JSON.parse(json)).toMatchObject({ schemaVersion: 3, data: { totalXp: 123 } })
 })
 
 test("administration du catalogue, réorganisation et suppression", async ({ page }, info) => {
@@ -190,12 +200,14 @@ test("mise à jour de la PWA et conservation de la séance", async ({ page }) =>
   await button(page, /Haut du corps/).click()
   await button(page, "Démarrer la séance").click()
   await ready(page)
+  await expect(button(page, /Mise à jour prête/)).toHaveCount(0)
   await page.evaluate(async () => {
     await navigator.serviceWorker.register("./sw.js?version-test")
   })
   await button(page, /Mise à jour prête/).click({ timeout: 15000 })
   await button(page, /Retrouver ma séance/).click()
-  await expect(page.getByText(/Haut du corps · 1\/5/)).toBeVisible()
+  expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toContain("?version-test")
+  await expect(page.getByText(/Haut du corps · 1\/7/)).toBeVisible()
 })
 
 test("données anciennes illisibles, récupération explicite sans effacement", async ({ page }) => {
@@ -218,13 +230,13 @@ test("catalogue complet et parcours avec tapis facultatif", async ({ page }, inf
   await ready(page)
   await button(page, "Séances").click()
   const cards = page.locator("section.panel>details")
-  await expect(cards).toHaveCount(13)
+  await expect(cards).toHaveCount(20)
   await cards.evaluateAll((elements) => elements.forEach((element) => element.setAttribute("open", "")))
   await fits(page)
-  await expect(page.locator("svg.visual")).toHaveCount(13)
+  await expect(page.locator("svg.visual")).toHaveCount(20)
   const svg = await page.locator("svg.visual").evaluateAll((els) => els.map((el) => el.outerHTML))
   const sheet = await page.context().newPage()
-  await sheet.setViewportSize({ width: 780, height: 800 })
+  await sheet.setViewportSize({ width: 780, height: 1120 })
   await sheet.setContent(
     `<meta name="viewport" content="width=device-width"><style>body{display:grid;grid-template-columns:repeat(3,1fr);margin:0;background:#312749}svg{width:100%;height:160px}</style>${svg.join("")}`,
   )
@@ -239,6 +251,8 @@ test("catalogue complet et parcours avec tapis facultatif", async ({ page }, inf
     await button(page, "Valider la série 2").click()
     await button(page, "Exercice suivant").click()
   }
+  await button(page, "Passer l’exercice").click()
+  await button(page, "Passer l’exercice").click()
   page.once("dialog", (dialog) => dialog.accept())
   await button(page, "Passer et terminer").click()
   await expect(page.getByText("Séance terminée")).toBeVisible()
@@ -268,4 +282,56 @@ test("vue large et icônes PWA", async ({ page }, info) => {
     }
   })
   expect(manifest).toEqual({ start: "/fitquest/", scope: "/fitquest/", sizes: [192, 512, 512] })
+})
+
+test("quatre placements à la presse inclinée, mesures séparées et choix avant la séance", async ({
+  page,
+}, info) => {
+  await page.goto("./")
+  await ready(page)
+  await button(page, /Fessiers/).click()
+  await expect(page.locator(".press-choice button[aria-pressed=true]")).toHaveCount(4)
+  await fits(page)
+  const bottom = await page
+    .locator(".press-choice button")
+    .last()
+    .evaluate((el) => el.getBoundingClientRect().bottom)
+  const nav = await page.locator(".sidebar").evaluate((el) => el.getBoundingClientRect().top)
+  expect(bottom).toBeLessThan(nav)
+  await page.screenshot({ path: info.outputPath("placements.png") })
+  await button(page, /hauts et écartés/i).click()
+  await expect(page.getByText("3 séries à la presse")).toBeVisible()
+  await expect(page.locator("summary").filter({ hasText: "Presse · hauts et écartés" })).toHaveCount(0)
+  await button(page, /hauts et écartés/i).click()
+  await button(page, "Démarrer la séance").click()
+  await button(page, "Passer l’exercice").click()
+  for (const [i, name] of ["pieds centrés", "pieds hauts", "pieds écartés", "hauts et écartés"].entries()) {
+    await expect(page.getByRole("heading", { name: "Presse · " + name })).toBeVisible()
+    await expect(page.getByText(new RegExp("Placement " + (i + 1) + "/4"))).toBeVisible()
+    await expect(page.getByLabel("Charge en kg série 1")).toHaveValue("")
+    await fits(page)
+    if (i === 1) {
+      await expect(button(page, /Arrêter le repos/)).toBeVisible()
+      await page.screenshot({ path: info.outputPath("presse.png") })
+    }
+    await page.getByLabel("Charge en kg série 1").fill(String(5 + i))
+    await page.getByLabel("Répétitions série 1").fill(String(10 - i))
+    await button(page, "Valider la série 1").click()
+    await button(page, i === 3 ? "Exercice suivant" : "Placement suivant").click()
+  }
+  await expect(page.getByRole("heading", { name: "Machine abducteurs" })).toBeVisible()
+  page.once("dialog", (d) => d.accept())
+  await button(page, "Terminer la séance").click()
+  await expect(page.locator(".line")).toHaveCount(4)
+  await expect(page.getByText("+75 XP · +40 pièces")).toBeVisible()
+  await button(page, "Voir mon bilan").click()
+  const exercise = page.getByRole("combobox", { name: "Exercice" })
+  await exercise.selectOption("press-high")
+  await expect(page.locator(".bar b")).toHaveText("6")
+  await exercise.selectOption("press-wide")
+  await expect(page.locator(".bar b")).toHaveText("7")
+  await button(page, "Accueil").click()
+  await button(page, /Fessiers/).click()
+  await page.locator("summary").filter({ hasText: "Presse · pieds hauts" }).click()
+  await expect(page.getByText("Dernière charge · 6 kg")).toBeVisible()
 })

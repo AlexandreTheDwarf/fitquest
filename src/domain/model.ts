@@ -1,6 +1,15 @@
 import { z } from "zod"
 
+export const pressArts = ["press-center", "press-high", "press-wide", "press-high-wide"] as const
+export type PressArt = (typeof pressArts)[number]
+export function isPressArt(art: string): art is PressArt {
+  return pressArts.some((value) => value === art)
+}
 export const artNames = [
+  ...pressArts,
+  "calf-raise",
+  "seated-curl",
+  "triceps-pushdown",
   "treadmill",
   "bike",
   "hip-abductor",

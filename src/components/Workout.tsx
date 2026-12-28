@@ -6,6 +6,9 @@ import { start } from "../domain/workout"
 import { ExerciseVisual } from "./ExerciseVisual"
 import { dateLabel, OldRecord } from "./History"
 import { Tracker } from "./Tracker"
+import { pressStep, programSteps } from "../domain/programs"
+import { PressSelector } from "./Press"
+import { WeekExample, CardioGuide } from "./ProgramGuide"
 
 export function Advice() {
   return (
@@ -30,6 +33,9 @@ export function Machine({ data, exercise: e }: { data: State; exercise: Exercise
         )}
         {e.area}
       </small>
+      {pressStep(e) && (
+        <small className="accent">Presse inclinée · chariot verrouillé avant tout changement de pieds.</small>
+      )}
       <p>
         {e.setup} {e.note}
       </p>
@@ -64,7 +70,7 @@ export function PlanCards({ plans, select }: { plans: Plan[]; select: (p: Plan) 
             <span className="grow">
               <b>{p.name}</b>
               <small>
-                {p.exerciseIds.length} exercice{p.exerciseIds.length !== 1 ? "s" : ""} · {p.duration}
+                {p.exerciseIds.length} étape{p.exerciseIds.length !== 1 ? "s" : ""} · {p.duration}
               </small>
             </span>
             <ChevronRight size={19} />
@@ -91,7 +97,12 @@ export function ExerciseRow({
         <small>
           {e.cardio
             ? "Durée libre · repère de " + e.reps + " min"
-            : e.sets + " séries × " + e.reps + " rép. · repos " + e.rest + " s"}
+            : e.sets +
+              (e.sets === 1 ? " série × " : " séries × ") +
+              e.reps +
+              (e.id === "glute-kickback" ? " rép. par côté · repos " : " rép. · repos ") +
+              e.rest +
+              " s"}
         </small>
       </summary>
       <Machine data={data} exercise={e} />
@@ -113,11 +124,14 @@ type Props = {
 }
 export function Workout({ data, update, selected, select, complete }: Props) {
   const [bike, setBike] = useState(false)
+  const [excluded, setExcluded] = useState<string[]>([])
+  function toggle(id: string) {
+    setExcluded((values) => (values.includes(id) ? values.filter((key) => key !== id) : [...values, id]))
+  }
   if (data.active) return <Tracker draft={data.active} data={data} update={update} complete={complete} />
   function launch(name: string, list: Exercise[]) {
     const active = start(name, list)
     update((s) => (s.active ? s : { ...s, active }))
-    setBike(false)
     select(null)
   }
   if (!selected)
@@ -126,6 +140,7 @@ export function Workout({ data, update, selected, select, complete }: Props) {
         <h1>Choisis ta séance</h1>
         <PlanCards plans={data.plans} select={select} />
         {!data.plans.length && <p>Crée ton premier programme dans les réglages.</p>}
+        <WeekExample plans={data.plans} select={select} />
         <Advice />
         <section className="panel">
           <h2>Catalogue des exercices</h2>
@@ -141,23 +156,20 @@ export function Workout({ data, update, selected, select, complete }: Props) {
     selected.exerciseIds.length === 1 &&
     selected.exerciseIds[0] === "treadmill" &&
     data.exercises.find((e) => e.id === "bike")
-  const exercises = selected.exerciseIds.map((id) =>
-    alternative && bike ? alternative : data.exercises.find((e) => e.id === id)!,
-  )
+  const available = programSteps(selected, data.exercises, !!alternative && bike, [])
+  const positions = available.filter(pressStep)
+  const exercises = programSteps(selected, data.exercises, !!alternative && bike, excluded)
+  const sets = exercises.reduce((total, e) => total + (e.cardio ? 0 : e.sets), 0)
   return (
     <div className="narrow stack">
-      <button
-        className="link"
-        onClick={() => {
-          setBike(false)
-          select(null)
-        }}
-      >
-        <ArrowLeft />
-        Programmes
-      </button>
+      <div className="row plan-header">
+        <button className="link" onClick={() => select(null)}>
+          <ArrowLeft />
+          Programmes
+        </button>
+        <span className="eyebrow">{selected.duration}</span>
+      </div>
       <section>
-        <span className="eyebrow">Séance guidée · {selected.duration}</span>
         <h1>{selected.name}</h1>
         <p>{selected.description}</p>
       </section>
@@ -171,17 +183,29 @@ export function Workout({ data, update, selected, select, complete }: Props) {
           </button>
         </div>
       )}
+      {positions.length > 1 && <PressSelector positions={positions} excluded={excluded} toggle={toggle} />}
+      {exercises.length === 1 && <CardioGuide exercise={exercises[0]} />}
+      <Advice />
+      <button
+        disabled={!exercises.length}
+        className="primary full start-plan"
+        onClick={() => launch(selected.name, exercises)}
+      >
+        <Play />
+        Démarrer la séance
+      </button>
       <section className="panel">
         <h2>Au programme</h2>
+        {!!sets && (
+          <small>
+            {sets} série{sets > 1 ? "s" : ""} de renforcement, options comprises. Ajuste selon ton confort.
+          </small>
+        )}
+        {!exercises.length && <p>Sélectionne au moins une étape.</p>}
         {exercises.map((e) => (
           <ExerciseRow key={e.id} data={data} exercise={e} />
         ))}
       </section>
-      <Advice />
-      <button className="primary full" onClick={() => launch(selected.name, exercises)}>
-        <Play />
-        Démarrer la séance
-      </button>
     </div>
   )
 }

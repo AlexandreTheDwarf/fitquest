@@ -15,6 +15,8 @@ import {
 } from "../domain/workout"
 import { useClock } from "../services/useClock"
 import { Machine, Advice } from "./Workout"
+import { pressStep } from "../domain/programs"
+import { CardioGuide } from "./ProgramGuide"
 
 type Props = { draft: Draft; data: State; update: Update; complete: (id: string) => void }
 export function Tracker({ draft: d, data, update, complete }: Props) {
@@ -22,6 +24,8 @@ export function Tracker({ draft: d, data, update, complete }: Props) {
   const step = d.steps[d.index],
     e = step.exercise,
     paused = d.since === null
+  const placements = d.steps.filter((s) => pressStep(s.exercise))
+  const number = placements.indexOf(step) + 1
   const last = d.index === d.steps.length - 1,
     rest = remaining(d, now)
   const done = step.rows.filter((r) => r.done).length
@@ -93,6 +97,7 @@ export function Tracker({ draft: d, data, update, complete }: Props) {
       <section key={d.index} className="panel stack">
         <div>
           <span className="eyebrow">
+            {number > 0 && placements.length > 1 && `Placement ${number}/${placements.length} · `}
             {e.optional ? "Étape facultative" : e.cardio ? "Durée libre" : "Charge libre"}
           </span>
           <h1>{e.name}</h1>
@@ -102,6 +107,7 @@ export function Tracker({ draft: d, data, update, complete }: Props) {
           {e.cardio ? (
             <>
               <h2>Cardio · {fmt(Math.floor(liveMs / 1000))}</h2>
+              <CardioGuide exercise={e} seconds={Math.floor(liveMs / 1000)} />
               <small>
                 La durée mesurée est utilisée si tu laisses les minutes vides. Les autres champs sont
                 facultatifs.
@@ -266,7 +272,11 @@ export function Tracker({ draft: d, data, update, complete }: Props) {
               )}
               {done > 0 && (
                 <button className="primary full" onClick={() => next()}>
-                  {last ? "Terminer la séance" : "Exercice suivant"}
+                  {last
+                    ? "Terminer la séance"
+                    : number > 0 && pressStep(d.steps[d.index + 1].exercise)
+                      ? "Placement suivant"
+                      : "Exercice suivant"}
                   <ArrowRight />
                 </button>
               )}

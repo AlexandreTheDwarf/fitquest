@@ -817,3 +817,121 @@ button {
     gap: 8px;
   }
 }
+
+.plan-header {
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.start-plan {
+  position: sticky;
+  z-index: 2;
+  top: calc(8px + env(safe-area-inset-top));
+}
+.press-choice .eyebrow {
+  font-size: 0.68rem;
+  letter-spacing: 0.065em;
+  margin-bottom: 5px;
+}
+.press-choice button {
+  position: relative;
+  display: grid;
+  grid-template-rows: 74px auto auto;
+  gap: 3px;
+  justify-items: center;
+  justify-content: stretch;
+  align-content: start;
+  padding: 9px 5px 10px;
+}
+.press-choice button[aria-pressed="true"] {
+  background: #352855;
+  border-color: #bc98ff;
+  box-shadow: inset 0 0 0 1px #bd9fff52;
+}
+.press-choice button > svg {
+  width: 90px;
+  height: 74px;
+}
+.press-choice button[aria-pressed="false"] > svg {
+  opacity: 0.63;
+}
+.press-choice b {
+  font-size: 0.94rem;
+}
+.press-choice b:first-letter {
+  text-transform: uppercase;
+}
+.press-choice strong {
+  color: #9ff4d9;
+}
+.choice-mark {
+  position: absolute;
+  right: 5px;
+  top: 6px;
+  border-radius: 50%;
+  width: 21px;
+  height: 21px;
+  border: 1px solid #9683b9;
+  background: #211933;
+  display: grid;
+  place-items: center;
+}
+.choice-mark svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
+}
+[aria-pressed="true"] .choice-mark {
+  background: #a5f5de;
+  color: #1c3143;
+  border-color: transparent;
+}
+.week-example {
+  margin: 0;
+  padding-block: 10px;
+}
+.week-example summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.week-example summary:after {
+  content: "＋";
+  margin-left: auto;
+}
+.week-example[open] summary:after {
+  content: "−";
+}
+.week-example .stack {
+  gap: 7px;
+}
+.week-example button {
+  justify-content: space-between;
+}
+.cardio-guide {
+  background: #29223c;
+  border-radius: 15px;
+  padding: 13px;
+  font-size: 0.9rem;
+}
+.cardio-guide div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px;
+  border-radius: 8px;
+  color: #d4cce9;
+}
+.cardio-guide span {
+  font-variant-numeric: tabular-nums;
+  flex: 0 0 74px;
+  font-size: 0.84rem;
+}
+.cardio-guide div[aria-current] {
+  background: #1b4848;
+  color: #adf7df;
+  font-weight: 700;
+}
+.cardio-guide b {
+  display: block;
+  margin-bottom: 8px;
+}

@@ -215,6 +215,7 @@ export default function App() {
               </section>
             ) : (
               <Workout
+                key={selected?.id}
                 {...{ data, update, selected }}
                 select={(p) => {
                   setSelected(p)

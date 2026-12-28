@@ -13,6 +13,32 @@
 
 **Précaution santé** — Les programmes sont des exemples modulables. Fais vérifier les réglages en salle. En cas de douleur au dos, demande l’avis d’un professionnel de santé avant de suivre un programme. Arrête tout mouvement qui déclenche ou augmente une douleur. La charge est toujours libre et reste vide au départ.
 
+## Une semaine modulable
+
+Dans **Séances → Exemple de semaine**, chaque jour proposé ouvre le programme correspondant. Garde des jours de récupération et choisis les mouvements confortables. Les séries et répétitions ci-dessous sont des points de départ.
+
+| Jour proposé | Séance | Contenu |
+| --- | --- | --- |
+| Lundi | Fessiers | Presse inclinée à la carte, abducteurs 2 × 12, pont fessier 2 × 12, extension de hanche à la poulie 2 × 10 de chaque côté |
+| Mercredi | Haut du corps | Développé guidé et tirages horizontal et vertical 2 × 10 chacun. Biceps assis et triceps à la poulie en option |
+| Vendredi | Jambes | Presse classique 3 × 10, flexion puis extension des jambes 2 × 10 chacune. Mollets avec appui en option |
+| Dimanche facultatif | Cardio | Marche ou vélo. Le guide indique le départ tranquille, une allure où tu peux parler et le retour au calme. Le temps reste libre |
+
+### Quatre placements sur la même presse inclinée
+
+Dans **Fessiers**, touche les cartes avant de démarrer pour retenir un, plusieurs ou aucun placement. Les dessins montrent la plateforme vue depuis le siège. Les deux pieds restent entièrement en appui. Fais vérifier le dossier et les sécurités par le personnel de la salle. Verrouille le chariot avant de déplacer les pieds.
+
+| Placement | Hauteur | Écartement | Repère |
+| --- | --- | --- | --- |
+| Pieds centrés | Milieu | Largeur des hanches | 1 × 10 |
+| Pieds hauts | Un peu au-dessus du milieu | Largeur des hanches | 1 × 10 |
+| Pieds écartés | Milieu | Un peu plus large que les hanches | 1 × 8 |
+| Hauts et écartés, facultatif | Un peu au-dessus du milieu | Un peu plus large que les hanches | 1 × 8 |
+
+Ces quatre séries constituent ensemble le travail à la presse de cette séance. Le repos indicatif de 90 secondes continue pendant le changement de placement. Chaque placement conserve ses répétitions, sa dernière charge et son graphique. Toutes les variantes appartiennent à la même séance pour les XP.
+
+Les quatre combinaisons sont des exemples originaux. La [revue de Martín-Fuentes, Oliva-Lozano et Muyor (2020)](https://pmc.ncbi.nlm.nih.gov/articles/PMC7369968/) étudie notamment la hauteur et l’écartement des pieds chez des adultes entraînés. Les résultats ne permettent pas de conclure qu’un placement active systématiquement davantage les fessiers. Privilégie une position confortable adaptée à la machine.
+
 ## Installer et utiliser hors ligne
 
 - Ouvre l’application en HTTPS et attends **Prête hors ligne** en bas de page.
@@ -33,7 +59,8 @@
 
 ### Restaurer une sauvegarde
 
-- **Importer un fichier JSON** accepte le format actuel `FitQuest` de schéma 2, l’export de schéma 1 et les deux anciens états bruts connus du dépôt. Les versions inconnues, champs inattendus, identifiants en double, références de programme invalides et valeurs incohérentes sont refusés.
+- **Importer un fichier JSON** accepte le format actuel `FitQuest` de schéma 3, les exports de schémas 1 et 2 et les deux anciens états bruts connus du dépôt. Les versions inconnues, champs inattendus, identifiants en double, références de programme invalides et valeurs incohérentes sont refusés.
+- À la lecture du schéma 2, les sept nouvelles fiches complètent le catalogue. Seuls les programmes de départ restés identiques sont enrichis. Les programmes personnalisés, les séances ouvertes et l’historique sont conservés. Une suppression effectuée ensuite reste effective.
 - L’import remplace le contenu local, séance ouverte comprise, après confirmation. La transaction IndexedDB place la version précédente dans une copie de secours avant le remplacement. **Restaurer la copie de secours** échange les deux versions. Une nouvelle restauration remplace la copie précédente.
 - En cas d’erreur d’écriture, garde l’application ouverte, exporte immédiatement, vérifie l’espace libre puis réessaie. Une révision dépassée signale une modification dans un autre onglet et bloque l’écrasement. Exporte les données de l’onglet concerné avant de le recharger.
 - Si le démarrage échoue, l’écran de récupération permet de télécharger le contenu brut accessible et de restaurer un fichier valide. Les fichiers contiennent l’historique et les éventuelles photos personnelles en clair. Garde-les dans un emplacement privé.
@@ -80,14 +107,23 @@ npm run test:mobile
 
 Sur une machine avec Chromium installé, on peut utiliser `CHROMIUM_PATH=/usr/bin/chromium npm run test:mobile`. Les tests parcourent l’application à 360 × 800 et 390 × 844 et vérifient également la vue large. Chaque test dispose de son propre contexte de stockage. Les captures sont dans `test-results/` et restent hors du dépôt.
 
+Pour refaire ces parcours avec WebKit sous Linux ou macOS, installer le moteur Playwright et ses dépendances, puis sélectionner WebKit à l’exécution.
+
+```sh
+npx playwright install --with-deps webkit
+FITQUEST_BROWSER=webkit npm run test:mobile
+```
+
+Le moteur WebKit de Playwright permet de tester le rendu et le fonctionnement hors ligne. L’installation sur l’écran d’accueil et la gestion du verrouillage par iOS restent à vérifier sur un iPhone.
+
 | Fichiers | Rôle |
 | --- | --- |
 | `src/App.tsx`, `src/components/`, `src/style.css` | Navigation, écrans mobiles, suivi et configuration |
-| `src/domain/catalog.ts`, `model.ts` | Programmes de départ, types et validation Zod |
+| `src/domain/catalog.ts`, `programs.ts`, `model.ts` | Programmes de départ, variantes, phases cardio, types et validation Zod |
 | `src/domain/workout.ts`, `progress.ts`, `stats.ts` | Séances, récompenses et statistiques |
-| `src/services/storage.ts`, `useStorage.ts`, `backup.ts` | Migration, transactions IndexedDB, import et export |
+| `src/services/storage.ts`, `useStorage.ts`, `backup.ts`, `catalogUpgrade.ts` | Migration, transactions IndexedDB, import et export |
 | `scripts/cache.mjs`, `scripts/sw.js`, `src/services/useOffline.ts` | Cache de production versionné et activation des mises à jour |
-| `tests/core.test.ts`, `tests/mobile.spec.ts` | Tests Vitest avec IndexedDB simulée et essais navigateur Playwright |
+| `tests/core.test.ts`, `tests/programs.test.ts`, `tests/mobile.spec.ts` | Tests Vitest avec IndexedDB simulée et essais navigateur Playwright |
 
 ## Publication après validation
 

@@ -18,11 +18,19 @@ export function useOffline() {
     let registration: ServiceWorkerRegistration | undefined
     const inspect = () => {
       if (closed || !registration) return
-      if (registration.waiting && sw.controller) setWaiting(registration.waiting)
+      // Sur WebKit, le premier worker peut déjà contrôler la page à la réception
+      // de l’événement « installed ». Une mise à jour remplace un worker actif.
+      const previous = registration.active
+      if (registration.waiting && previous && sw.controller && registration.waiting !== sw.controller)
+        setWaiting(registration.waiting)
       const worker = registration.installing
       if (worker)
         worker.onstatechange = () => {
-          if (worker.state === "installed" && sw.controller) setWaiting(worker)
+          if (closed) return
+          if (worker.state === "installed" && previous && sw.controller && worker !== sw.controller)
+            setWaiting(worker)
+          if (worker.state === "activated" || worker.state === "redundant")
+            setWaiting((current) => (current === worker ? undefined : current))
           if (worker.state === "redundant" && !sw.controller) failure()
         }
     }
