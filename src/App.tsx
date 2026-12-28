@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Activity, Award, Check, Clock3, Dumbbell, Gift, History, Home, Pause,
-  Play, Plus, RotateCcw, Settings, ShoppingBag, Sparkles, Timer, Trash2, Trophy
+  Play, Plus, RotateCcw, Settings, ShoppingBag, Sparkles, Timer, Trash2, Trophy, Download, Upload
 } from "lucide-react";
 
 type Exercise = {
@@ -36,6 +36,14 @@ const initial: State = {
   rewards: starterRewards, redeemed: []
 };
 const uid = () => Math.random().toString(36).slice(2, 10);
+
+function isValidState(value: unknown): value is State {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<State>;
+  return Number.isFinite(candidate.totalXp) && Number.isFinite(candidate.coins)
+    && Array.isArray(candidate.sessions) && Array.isArray(candidate.exercises)
+    && Array.isArray(candidate.rewards) && Array.isArray(candidate.redeemed);
+}
 const readState = (): State => {
   try {
     const raw = localStorage.getItem("fitquest-state");
@@ -142,6 +150,33 @@ export default function App() {
     }));
     setNewExercise({ name: "", area: "", sets: "2", reps: "10", note: "" });
   }
+  function exportBackup() {
+    const backup = { app: "FitQuest", schemaVersion: 1, exportedAt: new Date().toISOString(), data };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `fitquest-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  async function importBackup(file?: File) {
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const imported = parsed?.app === "FitQuest" ? parsed.data : parsed;
+      if (!isValidState(imported)) throw new Error("Format de sauvegarde invalide");
+      if (!window.confirm("Restaurer cette sauvegarde remplacera la progression actuellement enregistrée sur ce téléphone. Continuer ?")) return;
+      setData({ totalXp: Math.max(0, Number(imported.totalXp)), coins: Math.max(0, Number(imported.coins)), sessions: imported.sessions, exercises: imported.exercises, rewards: imported.rewards, redeemed: imported.redeemed });
+      window.alert("Sauvegarde restaurée avec succès !");
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Impossible de lire cette sauvegarde.");
+    }
+  }
+
   function redeem(reward: Reward) {
     if (data.coins < reward.cost) return;
     setData(current => ({
@@ -225,6 +260,13 @@ export default function App() {
       </div></section>}
 
       {tab === "badges" && <section className="page"><div className="section-intro"><span className="eyebrow">COLLECTION</span><h2>Les trophées de l'aventurière</h2><p>Ils se débloquent naturellement au fil de tes séances.</p></div><div className="badge-grid">{badges.map(badge => <div className={badge.unlocked ? "badge-card unlocked" : "badge-card locked"} key={badge.name}><div className="badge-art">{badge.icon}</div><div><b>{badge.name}</b><small>{badge.detail}</small><span>{badge.unlocked ? "✓ DÉBLOQUÉ" : "À DÉBLOQUER"}</span></div></div>)}</div></section>}
+      {admin && <section className="page backup-panel panel">
+        <div className="panel-heading"><div><span className="eyebrow">SÉCURITÉ DES DONNÉES</span><h3>Sauvegarde de la progression</h3></div><Settings size={19}/></div>
+        <p className="backup-copy">La progression est enregistrée sur ce navigateur. Fais une sauvegarde régulièrement, surtout avant de changer de téléphone.</p>
+        <div className="backup-actions"><button className="primary" onClick={exportBackup}><Download size={16}/> Exporter ma sauvegarde</button>
+          <label className="outline backup-import"><Upload size={15}/> Restaurer une sauvegarde<input type="file" accept=".json,application/json" onChange={event => { void importBackup(event.target.files?.[0]); event.currentTarget.value = ""; }}/></label></div>
+        <small className="backup-warning">Important : une restauration remplace les données de ce téléphone. Exporte d'abord une copie si tu veux conserver la progression actuelle.</small>
+      </section>}
       <footer>FITQUEST · FAIT AVEC 💜 POUR AVANCER À TON RYTHME</footer>
     </main>
   </div>;
