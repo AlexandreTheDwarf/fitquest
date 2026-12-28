@@ -67,8 +67,10 @@ alter table public.sessions enable row level security;
 alter table public.reward_redemptions enable row level security;
 
 create policy "profiles_select_own" on public.profiles for select using (auth.uid() = id);
-create policy "profiles_insert_own" on public.profiles for insert with check (auth.uid() = id);
-create policy "profiles_update_own" on public.profiles for update using (auth.uid() = id) with check (auth.uid() = id);
+-- Profile rows are created by the auth trigger. Clients may edit the display name,
+-- but XP and coins are changed only by trusted database functions.
+revoke insert, update on public.profiles from authenticated;
+grant update (display_name) on public.profiles to authenticated;
 
 create policy "exercises_select_own" on public.exercises for select using (auth.uid() = user_id);
 create policy "exercises_insert_own" on public.exercises for insert with check (auth.uid() = user_id);
@@ -81,11 +83,9 @@ create policy "rewards_update_own" on public.rewards for update using (auth.uid(
 create policy "rewards_delete_own" on public.rewards for delete using (auth.uid() = user_id);
 
 create policy "sessions_select_own" on public.sessions for select using (auth.uid() = user_id);
-create policy "sessions_insert_own" on public.sessions for insert with check (auth.uid() = user_id);
 create policy "sessions_delete_own" on public.sessions for delete using (auth.uid() = user_id);
 
 create policy "redemptions_select_own" on public.reward_redemptions for select using (auth.uid() = user_id);
-create policy "redemptions_insert_own" on public.reward_redemptions for insert with check (auth.uid() = user_id);
 
 create or replace function public.create_fitquest_profile()
 returns trigger
@@ -156,3 +156,65 @@ $$;
 
 revoke all on function public.redeem_fitquest_reward(uuid) from public;
 grant execute on function public.redeem_fitquest_reward(uuid) to authenticated;
+
+-- Completing a session updates the profile balance and history atomically.
+create or replace function public.complete_fitquest_session(
+  p_exercise_id uuid,
+  p_sets integer,
+  p_reps integer,
+  p_duration_seconds integer default 0
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  current_user_id uuid := auth.uid();
+  selected_exercise public.exercises%rowtype;
+  earned_xp integer;
+  session_id uuid;
+begin
+  if current_user_id is null then
+    raise exception 'Authentication required';
+  end if;
+  if p_sets < 1 or p_reps < 1 or p_duration_seconds < 0 then
+    raise exception 'Invalid session values';
+  end if;
+
+  select * into selected_exercise
+  from public.exercises
+  where id = p_exercise_id and user_id = current_user_id
+  for share;
+
+  if not found then
+    raise exception 'Exercise not found';
+  end if;
+
+  earned_xp := 35 + (p_sets * 5);
+
+  update public.profiles
+  set total_xp = total_xp + earned_xp,
+      coins = coins + earned_xp,
+      updated_at = now()
+  where id = current_user_id;
+
+  if not found then
+    raise exception 'Profile not found';
+  end if;
+
+  insert into public.sessions (
+    user_id, exercise_id, exercise_name, sets, reps, duration_seconds, xp_awarded
+  )
+  values (
+    current_user_id, selected_exercise.id, selected_exercise.name,
+    p_sets, p_reps, p_duration_seconds, earned_xp
+  )
+  returning id into session_id;
+
+  return session_id;
+end;
+$$;
+
+revoke all on function public.complete_fitquest_session(uuid, integer, integer, integer) from public;
+grant execute on function public.complete_fitquest_session(uuid, integer, integer, integer) to authenticated;
