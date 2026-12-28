@@ -10,7 +10,7 @@ type Exercise = {
 };
 type Session = {
   id: string; date: string; exercise: string; sets: number; reps: number;
-  xp: number; duration: number;
+  xp: number; duration: number; weights?: number[]; completedSets?: number;
 };
 type Reward = { id: string; name: string; cost: number; description: string };
 type RedeemedReward = { id: string; name: string; cost: number; date: string };
@@ -83,6 +83,8 @@ export default function App() {
   const [tab, setTab] = useState("home");
   const [active, setActive] = useState<Exercise | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
+  const [completedSets, setCompletedSets] = useState<boolean[]>([]);
+  const [setWeights, setSetWeights] = useState<string[]>([]);
   const [elapsed, setElapsed] = useState(0);
   const [running, setRunning] = useState(false);
   const [restRemaining, setRestRemaining] = useState(60);
@@ -124,17 +126,23 @@ export default function App() {
   ], [data.sessions, level]);
 
   function logExercise(exercise: Exercise) {
-    const earned = 35 + exercise.sets * 5;
+    const done = completedSets.filter(Boolean).length;
+    if (done === 0) return;
+    const earned = 25 + done * 10;
+    const weights = setWeights.map(value => Number(value)).filter(value => Number.isFinite(value) && value >= 0);
     setData(current => ({
       ...current,
       totalXp: current.totalXp + earned,
       coins: current.coins + earned,
       sessions: [{
         id: uid(), date: new Date().toISOString(), exercise: exercise.name,
-        sets: exercise.sets, reps: exercise.reps, xp: earned, duration: elapsed
+        sets: done, reps: exercise.reps, xp: earned, duration: elapsed,
+        weights, completedSets: done
       }, ...current.sessions]
     }));
     setActive(null);
+    setCompletedSets([]);
+    setSetWeights([]);
     setElapsed(0);
     setRunning(false);
     setRestRunning(false);
@@ -249,14 +257,23 @@ export default function App() {
               <div className="plan-grid">{workoutPlans.map(plan => <button className="plan-card" key={plan.id} onClick={() => setSelectedPlan(plan.id)}><span className="plan-emoji">{plan.emoji}</span><b>{plan.name}</b><small>{plan.description}</small><span className="plan-duration">{plan.duration} · {plan.exerciseIds.length} exercices</span><span className="plan-open">Voir la séance →</span></button>)}</div>
             </> : <>
               <div className="panel-heading"><div><span className="eyebrow">TA SÉANCE</span><h3>{workoutPlans.find(plan => plan.id === selectedPlan)?.emoji} {workoutPlans.find(plan => plan.id === selectedPlan)?.name}</h3></div><button className="text-button" onClick={() => { setSelectedPlan(null); setActive(null); setRunning(false); }}>← Toutes les séances</button></div>
-              {data.exercises.filter(exercise => workoutPlans.find(plan => plan.id === selectedPlan)?.exerciseIds.includes(exercise.id)).map((exercise, index) => <div className="machine-card" key={exercise.id}><div className="machine-icon">{index + 1}</div><div className="machine-detail"><b>{exercise.name}</b><small>{exercise.sets} séries · {exercise.reps} répétitions</small><p>{exercise.note}</p></div><button className="outline small-btn" onClick={() => { setActive(exercise); setElapsed(0); setRunning(false); }}>Démarrer</button></div>)}
+              {data.exercises.filter(exercise => workoutPlans.find(plan => plan.id === selectedPlan)?.exerciseIds.includes(exercise.id)).map((exercise, index) => <div className="machine-card" key={exercise.id}><div className="machine-icon">{index + 1}</div><div className="machine-detail"><b>{exercise.name}</b><small>{exercise.sets} séries · {exercise.reps} répétitions</small><p>{exercise.note}</p></div><button className="outline small-btn" onClick={() => { setActive(exercise); setCompletedSets(Array(exercise.sets).fill(false)); setSetWeights(Array(exercise.sets).fill("")); setElapsed(0); setRunning(false); }}>Démarrer</button></div>)}
             </>}
             {admin && <div className="admin-list"><small>Catalogue complet : {data.exercises.length} exercices disponibles.</small></div>}
           </div>
           <div className="panel timer-panel">
             <div className="timer-heading"><Timer/><span>CHRONOMÈTRE DE SÉANCE</span></div><div className="timer-display">{fmt(elapsed)}</div><p>Prends le temps qu'il te faut.</p>
             <div className="timer-actions"><button className="primary" onClick={() => setRunning(value => !value)}>{running ? <Pause size={16}/> : <Play size={16}/>} {running ? "Pause" : "Démarrer"}</button><button className="icon-button" onClick={() => { setElapsed(0); setRunning(false); }} aria-label="Réinitialiser"><RotateCcw size={17}/></button></div>
-            {active && <div className="active-quest"><span className="eyebrow">QUÊTE EN COURS</span><b>{active.name}</b><small>{active.sets} séries · {active.reps} reps</small><button className="complete-button" onClick={() => logExercise(active)}><Check size={16}/> Terminer · gagner {35 + active.sets * 5} XP</button></div>}
+            {active && <div className="active-quest">
+              <span className="eyebrow">EXERCICE EN COURS</span><b>{active.name}</b><small>{active.reps} répétitions prévues par série · charge libre</small>
+              <div className="set-tracker">{Array.from({ length: active.sets }, (_, index) => <div className={completedSets[index] ? "set-row set-done" : "set-row"} key={index}>
+                <span className="set-number">Série {index + 1}</span>
+                <label className="weight-field"><input type="number" min="0" step="0.5" inputMode="decimal" placeholder="kg" value={setWeights[index] ?? ""} onChange={event => setSetWeights(values => values.map((value, i) => i === index ? event.target.value : value))}/><small>kg</small></label>
+                <button className="set-check" onClick={() => setCompletedSets(values => values.map((value, i) => i === index ? !value : value))}>{completedSets[index] ? "✓ Faite" : "Valider"}</button>
+              </div>)}</div>
+              <div className="rest-presets"><span>Repos entre les séries</span><button className="outline" onClick={() => { setRestRemaining(60); setRestRunning(true); }}>60 s</button><button className="outline" onClick={() => { setRestRemaining(90); setRestRunning(true); }}>90 s</button></div>
+              <button className="complete-button" disabled={!completedSets.some(Boolean)} onClick={() => logExercise(active)}><Check size={16}/> Enregistrer {completedSets.filter(Boolean).length}/{active.sets} séries · XP</button>
+            </div>}
             <div className="rest-box"><div><span className="eyebrow">TEMPS DE REPOS</span><strong>{fmt(restRemaining)}</strong></div><div className="timer-actions"><button className="outline" onClick={() => { setRestRemaining(60); setRestRunning(false); }}>60 sec</button><button className="outline" onClick={() => { setRestRemaining(90); setRestRunning(false); }}>90 sec</button><button className="icon-button" onClick={() => setRestRunning(value => !value)} aria-label="Démarrer ou mettre en pause le repos">{restRunning ? <Pause size={15}/> : <Play size={15}/>}</button></div></div>
             <div className="gentle-note">💜 <span>Ton corps donne le tempo. Si un mouvement provoque ou augmente une douleur, arrête-le et demande conseil à un professionnel de santé.</span></div>
           </div>
