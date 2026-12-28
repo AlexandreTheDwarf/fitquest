@@ -1,5 +1,10 @@
-const CACHE_NAME = "fitquest-shell-v2";
-const SHELL = ["/", "/manifest.webmanifest", "/fitquest-icon.svg"];
+const CACHE_NAME = "fitquest-shell-v3";
+const BASE_URL = self.registration.scope;
+const SHELL = [
+  BASE_URL,
+  new URL("manifest.webmanifest", BASE_URL).toString(),
+  new URL("fitquest-icon.svg", BASE_URL).toString()
+];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)));
@@ -22,9 +27,9 @@ self.addEventListener("fetch", event => {
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).then(response => {
       const copy = response.clone();
-      caches.open(CACHE_NAME).then(cache => cache.put("/", copy));
+      caches.open(CACHE_NAME).then(cache => cache.put(BASE_URL, copy));
       return response;
-    }).catch(() => caches.match("/")));
+    }).catch(() => caches.match(BASE_URL)));
     return;
   }
 
