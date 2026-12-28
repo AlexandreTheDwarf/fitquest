@@ -54,7 +54,7 @@ export function History({ data, sessions = data.sessions }: { data: State; sessi
           <Results session={s} />
         </details>
       ))}
-      {data.legacy.length > 0 && (
+      {sessions === data.sessions && data.legacy.length > 0 && (
         <details>
           <summary>Anciennes activités ({data.legacy.length})</summary>
           <p>Enregistrées par exercice, elles sont exclues des décomptes de séances.</p>

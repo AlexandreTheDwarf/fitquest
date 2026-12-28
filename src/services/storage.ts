@@ -18,18 +18,21 @@ export function openDB() {
     }
   })
 }
-export async function read(db: IDBDatabase, key = "current"): Promise<Snapshot | null> {
-  const record = await new Promise<{ raw: string; revision: number } | undefined>((resolve, reject) => {
+export function readRaw(db: IDBDatabase, key = "current") {
+  return new Promise<{ raw: string; revision: number } | undefined>((resolve, reject) => {
     const req = db.transaction("snapshots").objectStore("snapshots").get(key)
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
   })
+}
+export async function read(db: IDBDatabase, key = "current"): Promise<Snapshot | null> {
+  const record = await readRaw(db, key)
   return record ? { data: parseBackup(record.raw), revision: record.revision } : null
 }
 // Vérification de la révision, copie de secours et remplacement dans la même transaction.
 export function write(db: IDBDatabase, data: State, revision: number, restore = false) {
   return new Promise<number>((resolve, reject) => {
-    const raw = JSON.stringify(backup(data))
+    const raw = JSON.stringify(backup(stateSchema.parse(data)))
     const tx = db.transaction("snapshots", "readwrite")
     const store = tx.objectStore("snapshots")
     const current = store.get("current")

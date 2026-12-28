@@ -23,7 +23,7 @@ export function parseBackup(raw: string): State {
     const redeemed = old.redeemed
       .map((id, i) => {
         const r = rewards.find((r) => r.id === id)
-        return { id: "ancien-" + i, name: r?.name ?? id, cost: r?.cost ?? null, date: null }
+        return { id: "ancien-" + i, rewardId: id, name: r?.name ?? id, cost: r?.cost ?? null, date: null }
       })
       .reverse()
     return stateSchema.parse({
@@ -38,7 +38,22 @@ export function parseBackup(raw: string): State {
   const saved = old.exercises.map((e): Exercise => {
     const alias = e.id === "abductor" ? "hip-abductor" : e.id === "chest-press" ? "chest-press-machine" : e.id
     const base = starterExercises.find((b) => b.id === alias)
-    if (base) return { ...base, ...e, setup: base.setup + " " + base.note }
+    if (base) {
+      // Les libellés historiques sont conservés dans le journal des performances.
+      const englishOnly = [
+        "Leg curl",
+        "Leg extension",
+        "Chest press guidée",
+        "Chest press",
+        "Kickback à la poulie",
+      ]
+      return {
+        ...base,
+        ...e,
+        name: englishOnly.includes(e.name) ? base.name : e.name,
+        setup: base.setup + " " + base.note,
+      }
+    }
     return {
       art: "free",
       english: "",
@@ -55,7 +70,11 @@ export function parseBackup(raw: string): State {
     ...initial,
     totalXp: old.totalXp,
     coins: old.coins,
-    legacy: old.sessions,
+    legacy: old.sessions.map((session) => {
+      if (session.exerciseId) return session
+      const matches = old.exercises.filter((e) => e.name === session.exercise)
+      return matches.length === 1 ? { ...session, exerciseId: matches[0].id } : session
+    }),
     exercises,
     rewards,
     redeemed: old.redeemed,

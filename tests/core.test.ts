@@ -61,7 +61,8 @@ describe("séances", () => {
   })
   it("valide une série une seule fois sans imposer de charge", () => {
     expect(check(done, 0, now + 9000)).toBe(done)
-    expect(activity(done.steps[0])?.sets).toEqual([{ weight: 5.5, reps: 7 }])
+    expect(activity(check(draft, 1, now).steps[0])?.sets[0].index).toBe(2)
+    expect(activity(done.steps[0])?.sets).toEqual([{ index: 1, weight: 5.5, reps: 7 }])
     expect(activity(check(draft, 0, now).steps[0])?.sets[0].weight).toBeNull()
     const invalid = editStep(draft, (s) => ({ ...s, rows: s.rows.map((r) => ({ ...r, reps: "0" })) }))
     expect(check(invalid, 0, now)).toBe(invalid)
@@ -95,6 +96,18 @@ describe("séances", () => {
   })
 })
 describe("sauvegardes", () => {
+  it("retrouve les mesures des anciennes machines renommées", () => {
+    const old = {
+      ...raw,
+      exercises: [{ ...raw.exercises[0], id: "leg-curl", name: "Leg curl" }],
+      sessions: [{ ...raw.sessions[0], exercise: "Leg curl", weights: [6] }],
+    }
+    const data = parseBackup(encode(old))
+    expect(data.exercises[0].name).toBe("Flexion des jambes")
+    expect(series(data, data.exercises[0], "load")[0].value).toBe(6)
+    expect(parseBackup(encode(backup(data))).legacy[0].exercise).toBe("Leg curl")
+  })
+
   it("importe les achats sans date du premier format", () => {
     const data = parseBackup(
       encode({ xp: 100, sessions: [], rewards: initial.rewards, redeemed: ["cinema", "cinema", "supprime"] }),
@@ -156,5 +169,26 @@ describe("progression", () => {
     expect(after.coins).toBe(1100)
     expect(after.totalXp).toBe(saved.totalXp)
     expect(redeem(after, "cinema", "a", now)).toBe(after)
+  })
+})
+
+import { series, totals } from "../src/domain/stats"
+import { move, removeExercise } from "../src/domain/admin"
+import { week } from "../src/domain/progress"
+describe("bilan et administration", () => {
+  it("calcule uniquement les mesures réellement renseignées", () => {
+    expect(totals(saved.sessions)).toMatchObject({ duration: 10, count: 1, reps: 7 })
+    expect(series(saved, exercise, "load")[0].value).toBe(5.5)
+    expect(series(saved, exercise, "reps")[0].value).toBe(7)
+    expect(series(saved, exercise, "distance")).toEqual([])
+    expect(week(saved.sessions, new Date(2027, 0, 3))).toHaveLength(1)
+    expect(week(saved.sessions, new Date(2027, 0, 4))).toHaveLength(0)
+  })
+  it("réorganise les programmes et garde l’historique en cas de suppression", () => {
+    expect(move(["a", "b", "c"], 0, 2)).toEqual(["b", "c", "a"])
+    const next = removeExercise(saved, exercise.id)
+    expect(next.sessions).toEqual(saved.sessions)
+    expect(next.plans[0].exerciseIds).not.toContain(exercise.id)
+    expect(stateSchema.safeParse(removeExercise(next, "treadmill")).success).toBe(true)
   })
 })

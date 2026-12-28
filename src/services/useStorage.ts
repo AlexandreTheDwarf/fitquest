@@ -7,6 +7,7 @@ export function useStorage() {
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
   const db = useRef<IDBDatabase>()
+  const restoring = useRef(false)
   const current = useRef<State>()
   const queue = useRef(Promise.resolve())
   const revision = useRef(0)
@@ -57,6 +58,7 @@ export function useStorage() {
     return task
   }
   const update: Update = (fn) => {
+    if (restoring.current) return
     const next = fn(current.current!)
     if (next === current.current) return
     current.current = next
@@ -64,10 +66,15 @@ export function useStorage() {
     void save(next)
   }
   async function restore(next: State) {
-    if (pending || error) throw new Error()
-    await save(next, true)
-    current.current = next
-    setData(next)
+    if (pending || error || restoring.current) throw new Error()
+    restoring.current = true
+    try {
+      await save(next, true)
+      current.current = next
+      setData(next)
+    } finally {
+      restoring.current = false
+    }
   }
   return {
     data,

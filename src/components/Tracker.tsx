@@ -39,15 +39,16 @@ export function Tracker({ draft: d, data, update, complete }: Props) {
   }
   function end(include = false) {
     const count = d.steps.filter(activity).length + (include ? 1 : 0)
+    const endedAt = Date.now()
     if (
       !window.confirm(
         count
-          ? `Terminer la séance avec ${count} exercice(s) ? Seules les séries validées et le cardio enregistré seront retenus.`
+          ? `Terminer la séance avec ${count} exercice${count === 1 ? "" : "s"} ? Seules les séries validées et le cardio enregistré seront retenus.`
           : "Aucun exercice validé. Quitter sans enregistrer cette séance ?",
       )
     )
       return
-    update((s) => finish(s, d.id, Date.now(), include))
+    update((s) => finish(s, d.id, endedAt, include))
     complete(d.id)
   }
   function next(include = false) {
@@ -64,6 +65,12 @@ export function Tracker({ draft: d, data, update, complete }: Props) {
           </small>
           <strong>{fmt(seconds(d, now))}</strong>
         </div>
+        {rest > 0 && (
+          <div className="rest">
+            <small>Repos</small>
+            <b>{fmt(rest)}</b>
+          </div>
+        )}
         <button onClick={() => change((v) => pause(v, Date.now()))}>
           {paused ? (
             <>
@@ -192,6 +199,7 @@ export function Tracker({ draft: d, data, update, complete }: Props) {
                         className="checked"
                         aria-label={"Corriger la série " + (i + 1)}
                         onClick={() =>
+                          confirm("Rouvrir cette série pour la corriger ?") &&
                           change((v) => ({
                             ...editStep(v, (s) => ({
                               ...s,

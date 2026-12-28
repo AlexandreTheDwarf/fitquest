@@ -16,10 +16,13 @@ import { useStorage } from "./services/useStorage"
 import { useOffline } from "./services/useOffline"
 import { Export, Recovery, Backups } from "./components/Backups"
 import { PlanCards, Workout } from "./components/Workout"
-import { History, Results } from "./components/History"
+import { Admin } from "./components/Admin"
+import { Stats } from "./components/Stats"
+import { Results } from "./components/History"
 import { level, week } from "./domain/progress"
 import { fmt } from "./domain/workout"
 import { type Plan } from "./domain/model"
+import { Portrait, Profile, Quests } from "./components/Profile"
 import { Shop, Badges } from "./components/Rewards"
 
 const nav = [
@@ -33,6 +36,7 @@ const top = () => window.scrollTo(0, 0)
 export default function App() {
   const { data, update, error, pending, restore, rescue, retry } = useStorage()
   const { message, waiting, install } = useOffline()
+  const [restoreId, setRestoreId] = useState(0)
   const [tab, setTab] = useState("home")
   const [selected, setSelected] = useState<Plan | null>(null)
   const [summary, setSummary] = useState("")
@@ -69,6 +73,13 @@ export default function App() {
     <div className={"app-shell" + (data.profile.motion ? "" : " still")}>
       <aside className="sidebar">
         {brand}
+        <button className="desktop identity" onClick={() => go("badges")}>
+          <Portrait animal={data.profile.avatar} />
+          <span>
+            {data.profile.name}
+            <small>Niveau {rank}</small>
+          </span>
+        </button>
         <nav aria-label="Navigation principale">
           {nav.map((item) => (
             <button
@@ -102,6 +113,13 @@ export default function App() {
           </button>
           <button className="icon" aria-label="Réglages et administration" onClick={() => go("admin")}>
             <Settings />
+          </button>
+          <button
+            className="mobile-profile"
+            aria-label="Personnaliser mon profil"
+            onClick={() => go("badges")}
+          >
+            <Portrait animal={data.profile.avatar} />
           </button>
         </header>
         <section className="page stack">
@@ -145,22 +163,27 @@ export default function App() {
                   </button>
                 )}
               </div>
-              <div className="row">
-                <h2 className="grow">Séances guidées</h2>
-                <button className="link" onClick={() => go("workout")}>
-                  Catalogue <ArrowRight />
-                </button>
+              <div className="home-grid">
+                <div className="stack">
+                  <div className="row">
+                    <h2 className="grow">Séances guidées</h2>
+                    <button className="link" onClick={() => go("workout")}>
+                      Catalogue <ArrowRight />
+                    </button>
+                  </div>
+                  {!data.active ? (
+                    <PlanCards plans={data.plans.slice(0, 4)} select={(plan) => go("workout", plan)} />
+                  ) : (
+                    <p>Tu as déjà une séance en cours.</p>
+                  )}
+                  <button className="panel row" onClick={() => go("history")}>
+                    <CheckCircle2 />
+                    Cette semaine · {recent.length} séance{recent.length !== 1 ? "s" : ""}
+                    <ArrowRight />
+                  </button>
+                </div>
+                <Quests data={data} />
               </div>
-              {!data.active ? (
-                <PlanCards plans={data.plans.slice(0, 4)} select={(plan) => go("workout", plan)} />
-              ) : (
-                <p>Tu as déjà une séance en cours.</p>
-              )}
-              <button className="panel row" onClick={() => go("history")}>
-                <CheckCircle2 />
-                Cette semaine · {recent.length} séance{recent.length !== 1 ? "s" : ""}
-                <ArrowRight />
-              </button>
             </>
           )}
           {tab === "workout" &&
@@ -174,6 +197,11 @@ export default function App() {
                   <h2 className="celebrate">✦ Niveau {rank} atteint !</h2>
                 )}
                 <Results session={result} />
+                {result.xp > 0 && (
+                  <p>
+                    Quête quotidienne accomplie !{result.xp === 125 ? " Bonus de régularité inclus." : ""}
+                  </p>
+                )}
                 {!result.xp && (
                   <p>
                     Ta progression est enregistrée. Les gains sont limités à une fois par jour et quatre jours
@@ -198,14 +226,34 @@ export default function App() {
                 }}
               />
             ))}
-          {tab === "history" && <History data={data} />}
+          {tab === "history" && <Stats data={data} />}
           {tab === "rewards" && <Shop data={data} update={update} />}
-          {tab === "badges" && <Badges data={data} />}
+          {tab === "badges" && (
+            <>
+              <h1>Mon personnage</h1>
+              <div className="plans align-top">
+                <Profile data={data} update={update} />
+                <Quests data={data} />
+              </div>
+              <Badges data={data} />
+            </>
+          )}
           {tab === "admin" && (
             <>
               <h1>Réglages</h1>
               <p>Administration locale de cet appareil, sans compte ni mot de passe.</p>
-              <Backups {...{ data, rescue, restore }} disabled={pending || !!error} />
+              <div className="narrow stack">
+                <Backups
+                  data={data}
+                  rescue={rescue}
+                  restore={async (next) => {
+                    await restore(next)
+                    setRestoreId((v) => v + 1)
+                  }}
+                  disabled={pending || !!error}
+                />
+                <Admin key={restoreId} data={data} update={update} />
+              </div>
             </>
           )}
         </section>

@@ -85,9 +85,9 @@ export function cardioResult(step: Step, ms: number): Activity["cardio"] {
   }
 }
 export function activity(step: Step): Activity | null {
-  const sets = step.rows
-    .filter((r) => r.done)
-    .map((r) => ({ reps: Number(r.reps), weight: r.weight ? decimal(r.weight) : null }))
+  const sets = step.rows.flatMap((r, i) =>
+    r.done ? [{ index: i + 1, reps: Number(r.reps), weight: r.weight ? decimal(r.weight) : null }] : [],
+  )
   if (!sets.length && !step.result) return null
   return { id: step.exercise.id, name: step.exercise.name, sets, cardio: step.result }
 }

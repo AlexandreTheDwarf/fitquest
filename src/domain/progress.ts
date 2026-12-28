@@ -32,7 +32,7 @@ export function redeem(data: State, id: string, transaction: string, now: number
     ...data,
     coins: data.coins - item.cost,
     redeemed: [
-      { id: transaction, name: item.name, cost: item.cost, date: new Date(now).toISOString() },
+      { id: transaction, rewardId: id, name: item.name, cost: item.cost, date: new Date(now).toISOString() },
       ...data.redeemed,
     ],
   }

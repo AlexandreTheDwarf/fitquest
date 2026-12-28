@@ -1,7 +1,7 @@
 import { useRef, useState } from "react"
 import { Download, Upload, Undo2 } from "lucide-react"
 import { backup, download, parseBackup } from "../services/backup"
-import { legacyKey } from "../services/storage"
+import { legacyKey, openDB, readRaw, read, write } from "../services/storage"
 import type { State } from "../domain/model"
 
 export function Export({ data }: { data: State }) {
@@ -22,15 +22,46 @@ export function Recovery() {
     }
     alert("La copie d’origine est inaccessible ou absente.")
   }
+  async function access<T>(fn: (db: IDBDatabase) => Promise<T>) {
+    const db = await openDB()
+    try {
+      return await fn(db)
+    } finally {
+      db.close()
+    }
+  }
+  async function current() {
+    try {
+      const record = await access((db) => readRaw(db))
+      if (record) return download(record.raw, "recuperation")
+    } catch {
+      /* La base peut être indisponible. */
+    }
+    alert("Aucune copie IndexedDB accessible.")
+  }
+  async function recover(next: State) {
+    await access(async (db) => {
+      const previous = await readRaw(db)
+      await write(db, next, previous?.revision ?? 0, true)
+      await read(db)
+    })
+    location.reload()
+  }
   return (
     <div className="stack">
+      <button onClick={current}>Télécharger les données IndexedDB</button>
       <button onClick={original}>Télécharger l’ancienne copie locale</button>
       <button onClick={() => location.reload()}>Réessayer</button>
+      <Backups
+        disabled={false}
+        rescue={() => access(async (db) => (await read(db, "rescue"))?.data)}
+        restore={recover}
+      />
     </div>
   )
 }
 type Props = {
-  data: State
+  data?: State
   disabled: boolean
   rescue: () => Promise<State | undefined>
   restore: (data: State) => Promise<void>
@@ -71,7 +102,7 @@ export function Backups({ data, disabled, rescue, restore }: Props) {
         Enregistrement automatique sur cet appareil uniquement. Exporte régulièrement un fichier et garde-le
         en lieu sûr.
       </p>
-      <Export data={data} />
+      {data && <Export data={data} />}
       <input
         type="file"
         accept=".json,application/json"

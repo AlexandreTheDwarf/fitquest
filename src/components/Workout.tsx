@@ -20,7 +20,7 @@ export function Machine({ data, exercise: e }: { data: State; exercise: Exercise
   const recent = performances(data, e)
   const older = data.legacy.filter((s) => matches(s, e))
   return (
-    <>
+    <div className="machine">
       <ExerciseVisual exercise={e} />
       <small>
         {e.english && (
@@ -48,7 +48,7 @@ export function Machine({ data, exercise: e }: { data: State; exercise: Exercise
           <OldRecord key={s.id} row={s} />
         ))}
       </details>
-    </>
+    </div>
   )
 }
 export function PlanCards({ plans, select }: { plans: Plan[]; select: (p: Plan) => void }) {

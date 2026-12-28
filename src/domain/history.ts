@@ -26,7 +26,7 @@ export function lastWeight(data: State, e: Exercise) {
 export function details(a: Activity) {
   if (!a.cardio)
     return a.sets
-      .map((s, i) => `S${i + 1} · ${s.reps} rép.${s.weight === null ? "" : " × " + s.weight + " kg"}`)
+      .map((s) => `S${s.index} · ${s.reps} rép.${s.weight === null ? "" : " × " + s.weight + " kg"}`)
       .join("   /   ")
   const { seconds, speed, incline, distance } = a.cardio
   return [

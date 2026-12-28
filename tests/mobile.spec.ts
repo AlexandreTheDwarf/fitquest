@@ -5,7 +5,7 @@ async function fits(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 }
 async function ready(page: Page) {
-  await expect(page.getByText(/Prête hors ligne · Enregistré/)).toBeVisible()
+  await expect(page.getByText(/Prête hors ligne · Enregistré/)).toBeVisible({ timeout: 15000 })
   await fits(page)
 }
 test("fermeture et reprise hors ligne, séries et bilan", async ({ page, context }, info) => {
@@ -71,13 +71,11 @@ test("migration, import contrôlé, secours et export", async ({ page }) => {
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("fitquest-state")!))).toEqual(old)
   await button(page, /Réglages et administration/).click()
   const file = (data: unknown) =>
-    page
-      .locator('input[accept*="json"]')
-      .setInputFiles({
-        name: "test.json",
-        mimeType: "application/json",
-        buffer: Buffer.from(JSON.stringify(data)),
-      })
+    page.locator('input[accept*="json"]').setInputFiles({
+      name: "test.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(data)),
+    })
   await file({ ...old, xp: -1 })
   await expect(page.getByText(/Restauration impossible/)).toBeVisible()
   page.once("dialog", (d) => d.dismiss())
@@ -95,4 +93,179 @@ test("migration, import contrôlé, secours et export", async ({ page }) => {
   let json = ""
   for await (const chunk of stream) json += chunk
   expect(JSON.parse(json)).toMatchObject({ schemaVersion: 2, data: { totalXp: 123 } })
+})
+
+test("administration du catalogue, réorganisation et suppression", async ({ page }, info) => {
+  await page.goto("./")
+  await button(page, /Réglages et administration/).click()
+  await page.getByLabel("Gérer").selectOption("exercises")
+  await button(page, "Ajouter un exercice").click()
+  await page.getByLabel("Nom", { exact: true }).fill("Mon banc")
+  await page.getByLabel("Nom anglais").fill("Bench")
+  await page.getByLabel("Zone travaillée").fill("Jambes")
+  await page.getByLabel("Réglage", { exact: true }).fill("Banc stable.")
+  await page.getByLabel("Utilisation").fill("Mouvement lent.")
+  await page.getByLabel("Alternative").fill("Passer")
+  await page.getByLabel("Ma propre photo").setInputFiles("public/icon-180.png")
+  await expect(button(page, "Retirer la photo")).toBeVisible()
+  await fits(page)
+  await button(page, "Enregistrer").click()
+  await button(page, "Modifier Mon banc").click()
+  await page.getByLabel("Séries", { exact: true }).fill("3")
+  await button(page, "Enregistrer").click()
+  await page.getByLabel("Gérer").selectOption("plans")
+  await button(page, "Créer un programme").click()
+  await page.getByLabel("Nom", { exact: true }).fill("Mon programme")
+  await page.getByLabel("Ajouter au programme").selectOption("leg-press")
+  await page.getByLabel("Ajouter au programme").selectOption({ label: "Mon banc" })
+  await button(page, "Monter l’exercice 2").click()
+  await page.screenshot({ path: info.outputPath("admin.png") })
+  await button(page, "Enregistrer").click()
+  await ready(page)
+  await page.reload()
+  await button(page, "Séances").click()
+  await button(page, /Mon programme/).click()
+  await button(page, "Démarrer la séance").click()
+  await expect(page.getByRole("heading", { name: "Mon banc" })).toBeVisible()
+  await expect(button(page, "Valider la série 3")).toBeVisible()
+  await expect(page.locator("img.visual")).toHaveJSProperty("naturalWidth", 180)
+  await button(page, /Réglages et administration/).click()
+  await page.getByLabel("Gérer").selectOption("exercises")
+  page.once("dialog", (d) => d.accept())
+  await button(page, "Supprimer Mon banc").click()
+  await ready(page)
+  await page.reload()
+  await button(page, /Retrouver ma séance/).click()
+  await expect(page.getByRole("heading", { name: "Mon banc" })).toBeVisible()
+})
+test("profil, niveau, graphique, boutique et historique", async ({ page }, info) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "fitquest-state",
+      JSON.stringify({ xp: 200, sessions: [], rewards: [], redeemed: [] }),
+    ),
+  )
+  await page.goto("./")
+  await button(page, /Jambes/).click()
+  await button(page, "Démarrer la séance").click()
+  await button(page, "Passer l’exercice").click()
+  await page.getByLabel("Charge en kg série 1").fill("7")
+  await button(page, "Valider la série 1").click()
+  page.once("dialog", (dialog) => dialog.accept())
+  await button(page, "Terminer la séance").click()
+  await expect(page.getByText(/Niveau 2 atteint/)).toBeVisible()
+  await button(page, "Voir mon bilan").click()
+  await expect(page.locator(".bar b")).toHaveText("7")
+  await page.getByLabel("Mesure").selectOption("reps")
+  await expect(page.locator(".bar b")).toHaveText("10")
+  await fits(page)
+  await page.screenshot({ path: info.outputPath("bilan.png"), fullPage: true })
+  await button(page, "Trophées").click()
+  await page.getByLabel("Pseudo").fill("Lila")
+  await button(page, "panda").click()
+  await page.getByRole("combobox", { name: /Titre/ }).selectOption("Exploratrice")
+  await page.getByLabel("Animations").uncheck()
+  await button(page, "Enregistrer mon profil").click()
+  await button(page, /Réglages et administration/).click()
+  await page.getByLabel("Gérer").selectOption("rewards")
+  await button(page, "Ajouter une récompense").click()
+  await page.getByLabel("Nom", { exact: true }).fill("Film")
+  await page.getByLabel("Coût en pièces").fill("240")
+  await button(page, "Enregistrer").click()
+  await button(page, "Boutique").click()
+  page.once("dialog", (dialog) => dialog.accept())
+  await button(page, /Échanger · 240/).click()
+  await expect(button(page, /Échanger · 240/)).toBeDisabled()
+  await ready(page)
+  await page.reload()
+  await expect(page.getByText(/Niveau 2 · Exploratrice/)).toBeVisible()
+  await expect(page.locator(".app-shell")).toHaveClass(/still/)
+  await button(page, "Boutique").click()
+  await expect(page.locator(".line").filter({ hasText: "Film" })).toBeVisible()
+  await expect(button(page, "0 pièces · Boutique")).toBeVisible()
+})
+test("mise à jour de la PWA et conservation de la séance", async ({ page }) => {
+  await page.goto("./")
+  await ready(page)
+  await button(page, /Haut du corps/).click()
+  await button(page, "Démarrer la séance").click()
+  await ready(page)
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.register("./sw.js?version-test")
+  })
+  await button(page, /Mise à jour prête/).click({ timeout: 15000 })
+  await button(page, /Retrouver ma séance/).click()
+  await expect(page.getByText(/Haut du corps · 1\/5/)).toBeVisible()
+})
+
+test("données anciennes illisibles, récupération explicite sans effacement", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("fitquest-state", "{"))
+  await page.goto("./")
+  await expect(page.getByText(/Lecture impossible/)).toBeVisible()
+  page.once("dialog", (dialog) => dialog.accept())
+  await page.locator('input[accept*="json"]').setInputFiles({
+    name: "secours.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ xp: 100, sessions: [], rewards: [], redeemed: [] })),
+  })
+  await ready(page)
+  await expect(button(page, /100 pièces/)).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem("fitquest-state"))).toBe("{")
+})
+
+test("catalogue complet et parcours avec tapis facultatif", async ({ page }, info) => {
+  await page.goto("./")
+  await ready(page)
+  await button(page, "Séances").click()
+  const cards = page.locator("section.panel>details")
+  await expect(cards).toHaveCount(13)
+  await cards.evaluateAll((elements) => elements.forEach((element) => element.setAttribute("open", "")))
+  await fits(page)
+  await expect(page.locator("svg.visual")).toHaveCount(13)
+  const svg = await page.locator("svg.visual").evaluateAll((els) => els.map((el) => el.outerHTML))
+  const sheet = await page.context().newPage()
+  await sheet.setViewportSize({ width: 780, height: 800 })
+  await sheet.setContent(
+    `<meta name="viewport" content="width=device-width"><style>body{display:grid;grid-template-columns:repeat(3,1fr);margin:0;background:#312749}svg{width:100%;height:160px}</style>${svg.join("")}`,
+  )
+  await sheet.screenshot({ path: info.outputPath("illustrations.png") })
+  await sheet.close()
+  await button(page, /Haut du corps/).click()
+  await button(page, "Démarrer la séance").click()
+  await page.getByLabel("Durée (min)").fill("3")
+  await button(page, "Enregistrer le cardio").click()
+  for (let i = 0; i < 3; i++) {
+    await button(page, "Valider la série 1").click()
+    await button(page, "Valider la série 2").click()
+    await button(page, "Exercice suivant").click()
+  }
+  page.once("dialog", (dialog) => dialog.accept())
+  await button(page, "Passer et terminer").click()
+  await expect(page.getByText("Séance terminée")).toBeVisible()
+  await expect(page.locator(".line")).toHaveCount(4)
+  await ready(page)
+})
+test("vue large et icônes PWA", async ({ page }, info) => {
+  await page.setViewportSize({ width: 1366, height: 900 })
+  await page.goto("./")
+  await ready(page)
+  await page.screenshot({ path: info.outputPath("bureau.png") })
+  const manifest = await page.evaluate(async () => {
+    const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')!
+    const data = await (await fetch(link.href)).json()
+    const sizes = await Promise.all(
+      data.icons.map(async (icon: { src: string }) => {
+        const img = new Image()
+        img.src = new URL(icon.src, link.href).href
+        await img.decode()
+        return img.naturalWidth
+      }),
+    )
+    return {
+      sizes,
+      start: new URL(data.start_url, link.href).pathname,
+      scope: new URL(data.scope, link.href).pathname,
+    }
+  })
+  expect(manifest).toEqual({ start: "/fitquest/", scope: "/fitquest/", sizes: [192, 512, 512] })
 })

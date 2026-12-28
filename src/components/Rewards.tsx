@@ -1,5 +1,5 @@
 import { type State, type Update, uid } from "../domain/model"
-import { level, redeem } from "../domain/progress"
+import { level, redeem, activeDays } from "../domain/progress"
 import { dateLabel } from "./History"
 
 export function Shop({ data, update }: { data: State; update: Update }) {
@@ -10,6 +10,7 @@ export function Shop({ data, update }: { data: State; update: Update }) {
         <h2>{data.coins} pièces</h2>
         <p>Échange tes pièces contre des moments à organiser dans la vraie vie.</p>
       </div>
+      {!data.rewards.length && <p>Ajoute une récompense dans les réglages.</p>}
       <div className="plans">
         {data.rewards.map((r, i) => (
           <div className="panel stack" key={r.id}>
@@ -49,7 +50,12 @@ export function Badges({ data }: { data: State }) {
   const count = data.legacy.length + data.sessions.length
   const badges = [
     { name: "Premier pas", detail: "Enregistrer une première activité", unlocked: count >= 1, icon: "🌱" },
-    { name: "Régularité", detail: "Terminer 5 activités", unlocked: count >= 5, icon: "🔥" },
+    {
+      name: "Régularité",
+      detail: "Bouger sur 5 jours différents",
+      unlocked: activeDays(data.sessions).size + data.legacy.length >= 5,
+      icon: "🔥",
+    },
     {
       name: "Exploratrice",
       detail: "Tester 3 exercices différents",
@@ -64,10 +70,10 @@ export function Badges({ data }: { data: State }) {
   ]
   return (
     <>
-      <h1>Trophées</h1>
+      <h2>Trophées</h2>
       <div className="plans">
         {badges.map((b) => (
-          <div className="panel" key={b.name}>
+          <div className={"panel" + (b.unlocked ? " unlocked" : "")} key={b.name}>
             <h2>
               {b.icon} {b.name}
             </h2>

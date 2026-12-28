@@ -534,3 +534,286 @@ footer {
     padding: 18px;
   }
 }
+.align-top {
+  align-items: start;
+}
+.center {
+  text-align: center;
+}
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  gap: 3px 1px;
+}
+.calendar button {
+  border: 1px solid transparent;
+  background: none;
+  padding: 0;
+  position: relative;
+  font-size: 0.92rem;
+  min-height: 43px;
+}
+.calendar .trained {
+  color: #dabdff;
+  background: #352954;
+}
+.calendar .trained:after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  width: 5px;
+  height: 5px;
+  background: #d6baff;
+  border-radius: 50%;
+}
+.calendar .today {
+  border-color: var(--accent);
+}
+.calendar button[aria-pressed="true"] {
+  background: #7245c4;
+  color: white;
+}
+.stats b,
+.stats h2 {
+  display: block;
+  color: #e3d6ff;
+  font-size: 1.24rem;
+  margin-top: 6px;
+}
+figure {
+  margin: 0;
+}
+figcaption {
+  color: var(--accent);
+  font-size: 0.92rem;
+}
+.bar {
+  margin-block: 14px;
+  font-size: 0.86rem;
+}
+.bar span {
+  width: 63px;
+}
+.bar b {
+  min-width: 40px;
+  text-align: right;
+}
+.bar div {
+  background: #332c48;
+  border-radius: 10px;
+  height: 13px;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 10px;
+  background: linear-gradient(100deg, #9171ed, #ecaaff);
+}
+.bar i.negative {
+  background: #73dec5;
+}
+.portrait {
+  width: 62px;
+  flex-shrink: 0;
+}
+.avatars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.avatars button {
+  padding: 5px;
+}
+.avatars .portrait {
+  width: 100%;
+  max-width: 70px;
+}
+.mobile-profile {
+  border: none;
+  background: none;
+  padding: 0;
+}
+.mobile-profile svg {
+  width: 43px;
+}
+.identity {
+  background: none;
+  border: none;
+  text-align: left;
+  justify-content: start;
+  padding: 0;
+  margin-top: 30px;
+}
+.identity .portrait {
+  width: 46px;
+}
+.home-grid {
+  display: grid;
+  align-items: start;
+  gap: 16px;
+}
+.quests svg {
+  flex-shrink: 0;
+  color: #be9aff;
+}
+.quests span {
+  font-size: 0.82rem;
+  color: #ddc8ff;
+  font-weight: 700;
+}
+.quests h2 {
+  margin-bottom: 20px;
+}
+.quests .line {
+  margin: 18px 0 4px;
+  padding-top: 18px;
+}
+.unlocked {
+  border-color: #896bc4;
+}
+.celebrate {
+  font-size: 1.55rem;
+  color: #ffe599;
+}
+@media (min-width: 900px) {
+  .mobile-profile {
+    display: none;
+  }
+}
+@media (min-width: 1100px) {
+  .home-grid {
+    grid-template-columns: 1.15fr 1fr;
+    gap: 24px;
+  }
+  .home-grid .plans {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .home-grid .plan {
+    padding: 13px 15px;
+  }
+  .home-grid .quests {
+    margin-top: 5px;
+  }
+}
+@media (max-width: 385px) {
+  .topbar {
+    gap: 7px;
+  }
+  .brand {
+    gap: 4px;
+    font-size: 1.12rem;
+  }
+  .coins {
+    padding: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell:not(.still) .celebrate {
+    animation: rise 0.75s ease-out;
+  }
+  .app-shell:not(.still) .checked {
+    animation: pop 0.25s ease-out;
+  }
+  .app-shell:not(.still) .progress i {
+    transition: width 0.5s;
+  }
+}
+@keyframes rise {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  60% {
+    transform: translateY(-4px);
+    text-shadow: 0 0 20px #ffc663;
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes pop {
+  50% {
+    transform: scale(1.05);
+  }
+}
+.hero {
+  background:
+    linear-gradient(90deg, #2c1d50 0%, #312153de 33%, #37236270 57%, transparent 73%),
+    url("/vallee.svg") right center / cover no-repeat,
+    #332358;
+  box-shadow: inset 0 1px 0 #ffffff17;
+}
+.hero .eyebrow {
+  color: #edd9ff;
+}
+.hero h1 {
+  text-shadow: 0 2px 8px #2b1858;
+}
+.hero .primary {
+  background: linear-gradient(100deg, #723bce, #7544d9);
+  border-color: #b496ff;
+}
+@media (max-width: 655px) {
+  .hero {
+    background-position:
+      center,
+      calc(100% + 52px) center;
+    background-size:
+      cover,
+      auto 100%;
+    background-image:
+      linear-gradient(90deg, #2e204f 0%, #301d50df 34%, #331e53a1 56%, transparent 77%), url("/vallee.svg");
+  }
+  .hero h1 {
+    font-size: clamp(1.47rem, 6.6vw, 2.1rem);
+  }
+}
+.portrait {
+  height: auto;
+}
+.rest {
+  color: #8df2cd;
+  padding-right: 4px;
+  font-size: 1.1rem;
+}
+.rest small {
+  color: inherit;
+}
+.machine .visual {
+  margin-bottom: 10px;
+}
+.machine p {
+  margin: 8px 0;
+}
+.machine details {
+  margin: 8px 0 0;
+  padding-top: 4px;
+}
+.machine summary {
+  padding: 10px 0;
+}
+html {
+  scroll-padding: 95px 0;
+}
+input,
+select,
+textarea,
+button {
+  scroll-margin-block: 14px;
+}
+@media (max-width: 559px) {
+  .hero {
+    padding-block: 20px;
+  }
+  .home-grid .stack {
+    gap: 7px;
+  }
+  .home-grid .plan {
+    padding-block: 10px;
+  }
+  .home-grid .plans {
+    gap: 8px;
+  }
+}

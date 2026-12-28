@@ -61,7 +61,13 @@ export const planSchema = z.strictObject({
     .refine((ids) => new Set(ids).size === ids.length),
 })
 export const rewardSchema = z.strictObject({ id, name, cost: value.positive(), description: text })
-const redeemed = z.strictObject({ id, name, cost: value.positive().nullable(), date: iso.nullable() })
+const redeemed = z.strictObject({
+  id,
+  rewardId: id.optional(),
+  name,
+  cost: value.positive().nullable(),
+  date: iso.nullable(),
+})
 const legacySession = z
   .strictObject({
     id,
@@ -116,38 +122,56 @@ export function validRow(r: { reps: string; weight: string }) {
   )
 }
 const cardio = z.strictObject({
-  seconds: positive,
-  speed: value.nullable(),
-  incline: z.number().nullable(),
-  distance: value.nullable(),
+  seconds: positive.max(86400),
+  speed: value.max(1000).nullable(),
+  incline: z.number().min(-100).max(100).nullable(),
+  distance: value.max(9999).nullable(),
 })
 const activity = z
   .strictObject({
     id,
     name,
-    sets: z.array(z.strictObject({ reps: positive, weight: value.nullable() })).max(100),
+    sets: z
+      .array(
+        z.strictObject({
+          index: positive.max(100),
+          reps: positive.max(9999),
+          weight: value.max(99999).nullable(),
+        }),
+      )
+      .max(100),
     cardio: cardio.nullable(),
   })
-  .refine((a) => (a.cardio ? a.sets.length === 0 : a.sets.length > 0))
-const session = z.strictObject({
-  id,
-  date: iso,
-  name,
-  duration: count,
-  xp: count,
-  coins: count,
-  partial: z.boolean(),
-  items: z.array(activity).min(1).max(100),
-})
+  .refine((a) =>
+    a.cardio
+      ? a.sets.length === 0
+      : a.sets.length > 0 && a.sets.every((r, i) => !i || a.sets[i - 1].index < r.index),
+  )
+const session = z
+  .strictObject({
+    id,
+    date: iso,
+    name,
+    duration: count,
+    xp: count,
+    coins: count,
+    partial: z.boolean(),
+    items: z.array(activity).min(1).max(100).refine(unique),
+  })
+  .refine((s) => s.items.reduce((t, a) => t + (a.cardio?.seconds ?? 0), 0) <= s.duration)
 const step = z
   .strictObject({
     exercise: exerciseSchema,
     rows: z.array(row).max(100),
-    ms: count,
+    ms: count.max(1e14),
     fields: z.strictObject({ minutes: input, speed: input, incline: input, distance: input }),
     result: cardio.nullable(),
   })
-  .refine((s) => (s.exercise.cardio ? s.rows.length === 0 : s.rows.length === s.exercise.sets && !s.result))
+  .refine((s) =>
+    s.exercise.cardio
+      ? s.rows.length === 0 && (!s.result || s.result.seconds * 1000 === s.ms)
+      : s.rows.length === s.exercise.sets && !s.result,
+  )
 const draft = z
   .strictObject({
     id,
@@ -161,14 +185,15 @@ const draft = z
   .refine(
     (d) =>
       d.index < d.steps.length &&
+      unique(d.steps.map((s) => s.exercise)) &&
       d.steps.every((s, i) => i < d.index || (!s.result && (i === d.index || !s.rows.some((r) => r.done)))),
   )
 export const avatars = ["renard", "chat", "loup", "panda"] as const
 export const titles = ["Aventurière", "Exploratrice", "Gardienne", "Légende"] as const
 export const stateSchema = z
   .strictObject({
-    totalXp: count,
-    coins: value,
+    totalXp: count.max(1e14),
+    coins: value.max(1e14),
     sessions: z.array(session).refine(unique),
     legacy: z.array(legacySession).refine(unique),
     exercises: z.array(exerciseSchema).refine(unique),
@@ -182,7 +207,8 @@ export const stateSchema = z
     const ids = new Set(s.exercises.map((e) => e.id))
     return (
       s.plans.every((p) => p.exerciseIds.every((key) => ids.has(key))) &&
-      !s.sessions.some((w) => w.id === s.active?.id)
+      !s.sessions.some((w) => w.id === s.active?.id) &&
+      s.sessions.reduce((sum, w) => sum + w.xp, 0) <= s.totalXp
     )
   })
 export type State = z.infer<typeof stateSchema>
