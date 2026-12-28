@@ -24,8 +24,22 @@ const starterExercises: Exercise[] = [
   { id: "chest-press", name: "Chest press", area: "Haut du corps", sets: 2, reps: 10, note: "Épaules détendues, charge adaptée.", icon: "💪" },
   { id: "seated-row", name: "Tirage horizontal", area: "Dos", sets: 2, reps: 10, note: "Garder une position confortable et maîtrisée.", icon: "🧲" },
   { id: "abductor", name: "Abducteurs", area: "Fessiers", sets: 2, reps: 12, note: "Petit mouvement maîtrisé, sans forcer.", icon: "🍑" },
-  { id: "bike", name: "Vélo", area: "Cardio", sets: 1, reps: 8, note: "8 minutes à allure facile.", icon: "🚴" }
+  { id: "bike", name: "Vélo", area: "Cardio", sets: 1, reps: 8, note: "8 minutes à allure facile.", icon: "🚴" },
+  { id: "glute-bridge", name: "Pont fessier", area: "Fessiers", sets: 2, reps: 12, note: "Mouvement contrôlé, sans cambrer.", icon: "🍑" },
+  { id: "hip-abductor", name: "Machine abducteurs", area: "Fessiers", sets: 2, reps: 12, note: "Charge légère au départ, amplitude confortable.", icon: "🍑" },
+  { id: "glute-kickback", name: "Kickback à la poulie", area: "Fessiers", sets: 2, reps: 10, note: "De chaque côté, sans élan.", icon: "🦵" },
+  { id: "leg-curl", name: "Leg curl", area: "Jambes", sets: 2, reps: 10, note: "Mouvement lent et maîtrisé.", icon: "🦵" },
+  { id: "leg-extension", name: "Leg extension", area: "Jambes", sets: 2, reps: 10, note: "Charge facile, sans verrouiller brutalement les genoux.", icon: "🦵" },
+  { id: "chest-press-machine", name: "Chest press guidée", area: "Haut du corps", sets: 2, reps: 10, note: "Réglage confortable, épaules relâchées.", icon: "💪" },
+  { id: "lat-pulldown", name: "Tirage vertical", area: "Haut du corps", sets: 2, reps: 10, note: "Tirer sans à-coups, buste stable.", icon: "💪" }
 ];
+const workoutPlans = [
+  { id: "glutes", name: "Fessiers", emoji: "🍑", duration: "30–40 min", description: "Une séance douce pour découvrir les mouvements.", exerciseIds: ["glute-bridge", "hip-abductor", "glute-kickback"] },
+  { id: "legs", name: "Jambes", emoji: "🦵", duration: "30–40 min", description: "Renforcement guidé, à charge confortable.", exerciseIds: ["leg-press", "leg-curl", "leg-extension"] },
+  { id: "upper", name: "Haut du corps", emoji: "💪", duration: "25–35 min", description: "Un parcours simple sur machines guidées.", exerciseIds: ["chest-press-machine", "seated-row", "lat-pulldown"] },
+  { id: "cardio", name: "Cardio tranquille", emoji: "💗", duration: "15–25 min", description: "Bouger à une allure où l'on peut encore parler.", exerciseIds: ["bike"] }
+];
+
 const starterRewards: Reward[] = [
   { id: "cinema", name: "Soirée cinéma", cost: 1000, description: "Une sortie ciné bien méritée 🍿" },
   { id: "brunch", name: "Brunch plaisir", cost: 700, description: "Un moment gourmand ensemble." },
@@ -68,6 +82,7 @@ export default function App() {
   const [data, setData] = useState<State>(readState);
   const [tab, setTab] = useState("home");
   const [active, setActive] = useState<Exercise | null>(null);
+  const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [running, setRunning] = useState(false);
   const [restRemaining, setRestRemaining] = useState(60);
@@ -226,10 +241,17 @@ export default function App() {
       </section>}
 
       {tab === "workout" && <section className="page">
-        <div className="section-intro"><span className="eyebrow">À TON RYTHME</span><h2>Choisis ta quête du jour</h2><p>Commence léger, prends ton temps et privilégie toujours le confort du mouvement.</p></div>
+        <div className="section-intro"><span className="eyebrow">TON PROGRAMME DU JOUR</span><h2>{selectedPlan ? workoutPlans.find(plan => plan.id === selectedPlan)?.name : "Quelle aventure aujourd'hui ?"}</h2><p>{selectedPlan ? "Voici les exercices prévus. Adapte toujours les réglages à ton confort." : "Choisis une séance préparée pour toi : les machines et les répétitions seront déjà organisées."}</p></div>
         <div className="workout-layout">
-          <div className="panel"><div className="panel-heading"><div><span className="eyebrow">PROGRAMME</span><h3>Machines disponibles</h3></div><span className="count">{data.exercises.length} exercices</span></div>
-            {data.exercises.map(exercise => <div className="machine-card" key={exercise.id}><div className="machine-icon">{exercise.icon}</div><div className="machine-detail"><b>{exercise.name}</b><small>{exercise.area} · {exercise.sets} séries · {exercise.reps} répétitions</small><p>{exercise.note}</p></div><button className="outline small-btn" onClick={() => { setActive(exercise); setElapsed(0); setRunning(false); }}>Démarrer</button>{admin && <button className="delete-button" onClick={() => setData(current => ({ ...current, exercises: current.exercises.filter(item => item.id !== exercise.id) }))} aria-label={"Supprimer " + exercise.name}><Trash2 size={15}/></button>}</div>)}
+          <div className="panel">
+            {!selectedPlan ? <>
+              <div className="panel-heading"><div><span className="eyebrow">SÉANCES GUIDÉES</span><h3>Choisir une séance</h3></div><span className="count">{workoutPlans.length} programmes</span></div>
+              <div className="plan-grid">{workoutPlans.map(plan => <button className="plan-card" key={plan.id} onClick={() => setSelectedPlan(plan.id)}><span className="plan-emoji">{plan.emoji}</span><b>{plan.name}</b><small>{plan.description}</small><span className="plan-duration">{plan.duration} · {plan.exerciseIds.length} exercices</span><span className="plan-open">Voir la séance →</span></button>)}</div>
+            </> : <>
+              <div className="panel-heading"><div><span className="eyebrow">TA SÉANCE</span><h3>{workoutPlans.find(plan => plan.id === selectedPlan)?.emoji} {workoutPlans.find(plan => plan.id === selectedPlan)?.name}</h3></div><button className="text-button" onClick={() => { setSelectedPlan(null); setActive(null); setRunning(false); }}>← Toutes les séances</button></div>
+              {data.exercises.filter(exercise => workoutPlans.find(plan => plan.id === selectedPlan)?.exerciseIds.includes(exercise.id)).map((exercise, index) => <div className="machine-card" key={exercise.id}><div className="machine-icon">{index + 1}</div><div className="machine-detail"><b>{exercise.name}</b><small>{exercise.sets} séries · {exercise.reps} répétitions</small><p>{exercise.note}</p></div><button className="outline small-btn" onClick={() => { setActive(exercise); setElapsed(0); setRunning(false); }}>Démarrer</button></div>)}
+            </>}
+            {admin && <div className="admin-list"><small>Catalogue complet : {data.exercises.length} exercices disponibles.</small></div>}
           </div>
           <div className="panel timer-panel">
             <div className="timer-heading"><Timer/><span>CHRONOMÈTRE DE SÉANCE</span></div><div className="timer-display">{fmt(elapsed)}</div><p>Prends le temps qu'il te faut.</p>
