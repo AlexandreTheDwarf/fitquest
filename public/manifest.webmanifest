@@ -3,13 +3,13 @@
   "short_name": "FitQuest",
   "description": "Ton aventure sportive, à ton rythme.",
   "lang": "fr-BE",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#171426",
   "theme_color": "#171426",
   "orientation": "portrait-primary",
   "icons": [
-    { "src": "/fitquest-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "./fitquest-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
 }
