@@ -1,0 +1,38 @@
+const CACHE = "fitquest-shell-__REVISION__"
+const FILES = __FILES__
+const base = self.registration.scope
+const index = new URL("index.html", base).href
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) =>
+        cache.addAll(FILES.map((path) => new Request(new URL(path, base), { cache: "reload" }))),
+      ),
+  )
+})
+self.addEventListener("message", (event) => {
+  if (event.data === "INSTALL_UPDATE") event.waitUntil(self.skipWaiting())
+})
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const key of await caches.keys()) {
+        if (key.startsWith("fitquest-shell-") && key !== CACHE) await caches.delete(key)
+      }
+      await self.clients.claim()
+    })(),
+  )
+})
+self.addEventListener("fetch", (event) => {
+  const req = event.request
+  if (req.method !== "GET" || !req.url.startsWith(base)) return
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(CACHE)
+      const cached = await cache.match(req.mode === "navigate" ? index : req, { ignoreVary: true })
+      return cached || fetch(req)
+    })(),
+  )
+})
