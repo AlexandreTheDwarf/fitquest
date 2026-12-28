@@ -1,0 +1,11 @@
+{
+  "name": "FitQuest",
+  "short_name": "FitQuest",
+  "description": "Ton aventure sportive, à ton rythme.",
+  "lang": "fr-BE",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#171426",
+  "theme_color": "#171426",
+  "icons": []
+}
