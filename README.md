@@ -1,6 +1,6 @@
 # FitQuest
 
-PWA de suivi sportif gamifiée, en français. Première version MVP pensée pour un compte personnel.
+PWA de suivi sportif gamifiée, en français. MVP conçu pour un compte personnel.
 
 ## Démarrer en local
 
@@ -18,26 +18,27 @@ npm run build
 npm run preview
 ```
 
-## Fonctionnalités du MVP
+## Fonctionnalités actuelles
 
-- Tableau de bord, niveaux et expérience (XP).
-- Catalogue initial de machines/exercices.
-- Chronomètre de séance et validation d'activité.
-- Boutique de récompenses et administration locale des récompenses.
-- Historique et badges.
-- Sauvegarde locale dans le navigateur.
-- Manifeste PWA et service worker minimal.
+- Tableau de bord RPG, niveaux, XP et badges.
+- Catalogue de machines/exercices modifiable depuis l'administration locale.
+- Chronomètre de séance et minuteur de repos de 60 ou 90 secondes.
+- Historique des activités avec date, durée, séries et répétitions.
+- Boutique de récompenses avec une monnaie séparée de l'XP.
+- Administration locale pour ajouter/supprimer des machines et récompenses.
+- Sauvegarde automatique dans le navigateur.
+- Manifeste PWA et service worker avec cache hors ligne de base.
 
-## À savoir
+## Données et limites
 
-- Les données sont stockées sur l'appareil via `localStorage`. Elles ne sont pas encore synchronisées entre appareils et il n'y a pas encore de compte sécurisé.
-- Le mode administration est volontairement simple pour ce prototype : il n'est pas protégé par authentification.
-- Le catalogue et les indications sont des exemples génériques, pas un programme médical. En cas de douleur au dos, faire valider les mouvements et les charges par un professionnel de santé ; arrêter tout mouvement qui déclenche ou augmente une douleur.
+- Les données sont stockées sur l'appareil via `localStorage`. Elles ne sont pas synchronisées entre appareils.
+- L'administration est une interface locale, sans authentification : elle ne doit pas être considérée comme sécurisée.
+- Le catalogue est un exemple technique, pas un programme médical. En cas de douleur au dos, faire valider les mouvements et les charges par un professionnel de santé et arrêter tout mouvement qui déclenche ou augmente une douleur.
+- La compilation n'est validée que lorsque le workflow GitHub Actions passe au vert.
 
 ## Prochaines étapes
 
-1. Ajouter une authentification et une base de données (par exemple Supabase).
+1. Ajouter Supabase (authentification, base de données et sauvegarde multi-appareil).
 2. Protéger l'administration par un rôle.
-3. Enrichir les fiches machines avec consignes, médias et historique de charges.
-4. Ajouter une vraie gestion des séances, des temps de repos et des récompenses validées.
-5. Compléter les icônes PWA et les tests sur mobile.
+3. Ajouter photos/fiches des machines et suivi des charges.
+4. Compléter les tests d'installation PWA sur mobile.
