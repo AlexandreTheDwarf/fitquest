@@ -10,7 +10,7 @@ type Exercise = {
 };
 type Session = {
   id: string; date: string; exercise: string; sets: number; reps: number;
-  xp: number; duration: number; weights?: number[]; completedSets?: number;
+  xp: number; duration: number; weights?: (number | null)[]; completedSets?: number; actualReps?: number[]; exerciseId?: string; plan?: string; cardioMinutes?: number;
 };
 type Reward = { id: string; name: string; cost: number; description: string };
 type RedeemedReward = { id: string; name: string; cost: number; date: string };
@@ -58,6 +58,10 @@ function isValidState(value: unknown): value is State {
     && Array.isArray(candidate.sessions) && Array.isArray(candidate.exercises)
     && Array.isArray(candidate.rewards) && Array.isArray(candidate.redeemed);
 }
+// Preserve existing custom exercises and add new built-in exercises after updates.
+function mergeExercises(saved: Exercise[]): Exercise[] {
+  return [...saved, ...starterExercises.filter(exercise => !saved.some(item => item.id === exercise.id))];
+}
 const readState = (): State => {
   try {
     const raw = localStorage.getItem("fitquest-state");
@@ -68,7 +72,7 @@ const readState = (): State => {
       totalXp: Number(saved.totalXp ?? legacyXp),
       coins: Number(saved.coins ?? legacyXp),
       sessions: Array.isArray(saved.sessions) ? saved.sessions : [],
-      exercises: Array.isArray(saved.exercises) ? saved.exercises : starterExercises,
+      exercises: Array.isArray(saved.exercises) ? mergeExercises(saved.exercises) : starterExercises,
       rewards: Array.isArray(saved.rewards) ? saved.rewards : starterRewards,
       redeemed: Array.isArray(saved.redeemed) && saved.redeemed.every((item: unknown) => typeof item !== "string")
         ? saved.redeemed : []
@@ -85,6 +89,14 @@ export default function App() {
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const [completedSets, setCompletedSets] = useState<boolean[]>([]);
   const [setWeights, setSetWeights] = useState<string[]>([]);
+  const [setReps, setSetReps] = useState<string[]>([]);
+  const [finishedExercises, setFinishedExercises] = useState<string[]>([]);
+  const [planXp, setPlanXp] = useState(0);
+  const [summary, setSummary] = useState("");
+  const [storageError, setStorageError] = useState(false);
+  const plan = workoutPlans.find(item => item.id === selectedPlan);
+  const planExercises = (plan?.exerciseIds ?? []).map(id => data.exercises.find(item => item.id === id)).filter((item): item is Exercise => Boolean(item));
+  const isCardio = active?.area === "Cardio";
   const [elapsed, setElapsed] = useState(0);
   const [running, setRunning] = useState(false);
   const [restRemaining, setRestRemaining] = useState(60);
@@ -93,24 +105,24 @@ export default function App() {
   const [newReward, setNewReward] = useState({ name: "", cost: "300", description: "" });
   const [newExercise, setNewExercise] = useState({ name: "", area: "", sets: "2", reps: "10", note: "" });
 
-  useEffect(() => { localStorage.setItem("fitquest-state", JSON.stringify(data)); }, [data]);
+  useEffect(() => {
+    try { localStorage.setItem("fitquest-state", JSON.stringify(data)); setStorageError(false); }
+    catch { setStorageError(true); }
+  }, [data]);
   useEffect(() => {
     if (!running) return;
-    const id = window.setInterval(() => setElapsed(value => value + 1), 1000);
+    const start = Date.now() - elapsed * 1000;
+    const id = window.setInterval(() => setElapsed(Math.max(0, Math.floor((Date.now() - start) / 1000))), 250);
     return () => window.clearInterval(id);
   }, [running]);
   useEffect(() => {
     if (!restRunning) return;
+    const deadline = Date.now() + restRemaining * 1000;
     const id = window.setInterval(() => {
-      setRestRemaining(value => {
-        if (value <= 1) {
-          window.clearInterval(id);
-          setRestRunning(false);
-          return 0;
-        }
-        return value - 1;
-      });
-    }, 1000);
+      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setRestRemaining(remaining);
+      if (remaining === 0) { window.clearInterval(id); setRestRunning(false); }
+    }, 250);
     return () => window.clearInterval(id);
   }, [restRunning]);
 
@@ -125,11 +137,33 @@ export default function App() {
     { name: "Niveau 5", detail: "Atteindre le niveau 5", unlocked: level >= 5, icon: "👑" }
   ], [data.sessions, level]);
 
+  function startExercise(exercise: Exercise) {
+    if (active && !window.confirm("Changer d'exercice ? Les séries non enregistrées seront perdues.")) return;
+    setActive(exercise);
+    setCompletedSets(Array(exercise.sets).fill(false));
+    setSetWeights(Array(exercise.sets).fill(""));
+    setSetReps(Array(exercise.sets).fill(String(exercise.reps)));
+    setElapsed(0); setRunning(true); setRestRunning(false); setRestRemaining(60);
+    window.requestAnimationFrame(() => document.getElementById("exercise-timer")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+  function finishPlan() {
+    if (active) return;
+    setSummary(`${plan?.name ?? "Séance"} : ${finishedExercises.length}/${planExercises.length} exercices enregistrés · +${planXp} XP et pièces.`);
+    setSelectedPlan(null); setFinishedExercises([]); setPlanXp(0);
+    setRunning(false); setRestRunning(false);
+  }
   function logExercise(exercise: Exercise) {
-    const done = completedSets.filter(Boolean).length;
+    if (finishedExercises.includes(exercise.id)) return;
+    const cardio = exercise.area === "Cardio";
+    const done = cardio ? (elapsed > 0 ? 1 : 0) : completedSets.filter(Boolean).length;
     if (done === 0) return;
+    const indices = completedSets.flatMap((checked, i) => checked ? [i] : []);
+    if (!cardio && indices.some(i => !Number.isInteger(Number(setReps[i])) || Number(setReps[i]) < 1 || (setWeights[i]?.trim() !== "" && (!Number.isFinite(Number(setWeights[i])) || Number(setWeights[i]) < 0)))) {
+      window.alert("Vérifie les répétitions et les charges des séries validées."); return;
+    }
     const earned = 25 + done * 10;
-    const weights = setWeights.map(value => Number(value)).filter(value => Number.isFinite(value) && value >= 0);
+    const weights = cardio ? undefined : indices.map(i => setWeights[i]?.trim() ? Number(setWeights[i]) : null);
+    const actualReps = cardio ? undefined : indices.map(i => Number(setReps[i]));
     setData(current => ({
       ...current,
       totalXp: current.totalXp + earned,
@@ -137,9 +171,12 @@ export default function App() {
       sessions: [{
         id: uid(), date: new Date().toISOString(), exercise: exercise.name,
         sets: done, reps: exercise.reps, xp: earned, duration: elapsed,
-        weights, completedSets: done
+        weights, actualReps, completedSets: done, exerciseId: exercise.id, plan: plan?.name,
+        cardioMinutes: cardio ? elapsed / 60 : undefined
       }, ...current.sessions]
     }));
+    setFinishedExercises(current => [...current, exercise.id]);
+    setPlanXp(current => current + earned);
     setActive(null);
     setCompletedSets([]);
     setSetWeights([]);
@@ -193,7 +230,7 @@ export default function App() {
       const imported = parsed?.app === "FitQuest" ? parsed.data : parsed;
       if (!isValidState(imported)) throw new Error("Format de sauvegarde invalide");
       if (!window.confirm("Restaurer cette sauvegarde remplacera la progression actuellement enregistrée sur ce téléphone. Continuer ?")) return;
-      setData({ totalXp: Math.max(0, Number(imported.totalXp)), coins: Math.max(0, Number(imported.coins)), sessions: imported.sessions, exercises: imported.exercises, rewards: imported.rewards, redeemed: imported.redeemed });
+      setData({ totalXp: Math.max(0, Number(imported.totalXp)), coins: Math.max(0, Number(imported.coins)), sessions: imported.sessions, exercises: mergeExercises(imported.exercises), rewards: imported.rewards, redeemed: imported.redeemed });
       window.alert("Sauvegarde restaurée avec succès !");
     } catch (error) {
       window.alert(error instanceof Error ? error.message : "Impossible de lire cette sauvegarde.");
@@ -221,7 +258,7 @@ export default function App() {
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark">✦</div><div><b>FitQuest</b><small>TON AVENTURE COMMENCE ICI</small></div></div>
       <div className="profile"><div className="avatar">🦊</div><div><b>Ma championne</b><small>Niveau {level} · Aventurière</small></div></div>
-      <nav>{nav.map(item => <button key={item.id} className={tab === item.id ? "nav-item selected" : "nav-item"} onClick={() => { setTab(item.id); setActive(null); }}><item.icon size={18}/>{item.label}</button>)}</nav>
+      <nav>{nav.map(item => <button key={item.id} className={tab === item.id ? "nav-item selected" : "nav-item"} onClick={() => setTab(item.id)}><item.icon size={18}/>{item.label}</button>)}</nav>
       <div className="sidebar-bottom">
         <div className="level-mini"><span>Progression</span><b>{data.totalXp} XP</b><div className="progress"><i style={{ width: progress + "%" }}/></div><small>{Math.round(progress)}% vers le niveau {level + 1}</small></div>
         <button className="nav-item" onClick={() => setAdmin(value => !value)}><Settings size={18}/>{admin ? "Quitter admin" : "Administration"}</button>
@@ -233,6 +270,7 @@ export default function App() {
         <div className="top-actions"><span className="streak">✦ {data.totalXp} XP</span><button className="icon-button admin-toggle" onClick={() => setAdmin(value => !value)} aria-label="Administration"><Settings size={17}/></button><div className="avatar small">🦊</div></div>
       </header>
 
+      {storageError && <p role="alert" className="gentle-note">La sauvegarde locale a échoué. Exporte ta progression depuis les paramètres avant de fermer FitQuest.</p>}
       {tab === "home" && <section className="page">
         <div className="hero"><div className="hero-copy"><span className="pill"><Sparkles size={13}/> TA PROCHAINE AVENTURE</span><h2>Chaque petit pas<br/>te rend plus forte.</h2><p>Pas besoin d'être parfaite. Juste avancer à ton rythme, une séance après l'autre.</p><button className="primary" onClick={() => setTab("workout")}>Lancer une séance <span>→</span></button></div><div className="hero-art"><div className="orb">⚔️</div><div className="hero-star s1">✦</div><div className="hero-star s2">✧</div><div className="hero-caption">LEVEL UP<br/><b>YOUR LIFE</b></div></div></div>
         <div className="stats">
@@ -241,8 +279,8 @@ export default function App() {
           <div className="stat-card"><div className="stat-icon pink"><Activity/></div><span>ACTIVITÉS</span><strong>{data.sessions.length}</strong><small>Chaque effort compte</small></div>
         </div>
         <div className="content-grid">
-          <div className="panel"><div className="panel-heading"><div><span className="eyebrow">REPRENDRE L'AVENTURE</span><h3>Machines & exercices</h3></div><button className="text-button" onClick={() => setTab("workout")}>Tout voir →</button></div>
-            <div className="exercise-list">{data.exercises.slice(0, 4).map(exercise => <div className="exercise-row" key={exercise.id}><div className="exercise-emoji">{exercise.icon}</div><div className="exercise-info"><b>{exercise.name}</b><small>{exercise.area} · {exercise.sets} séries × {exercise.reps} reps</small></div><span className="xp-tag">+{35 + exercise.sets * 5} XP</span></div>)}</div>
+          <div className="panel"><div className="panel-heading"><div><span className="eyebrow">REPRENDRE L'AVENTURE</span><h3>Séances guidées</h3></div><button className="text-button" onClick={() => setTab("workout")}>Tout voir →</button></div>
+            <div className="exercise-list">{workoutPlans.map(item => <button className="exercise-row outline" style={{width:"100%",textAlign:"left"}} key={item.id} onClick={() => { if (!selectedPlan) { setSelectedPlan(item.id); setSummary(""); } setTab("workout"); }}><div className="exercise-emoji">{item.emoji}</div><div className="exercise-info"><b>{item.name}</b><small>{item.exerciseIds.length} exercices</small></div><span>→</span></button>)}</div>
           </div>
           <div className="panel level-panel"><div className="panel-heading"><div><span className="eyebrow">TA PROGRESSION</span><h3>Chemin de l'héroïne</h3></div><span className="level-icon">🏆</span></div><div className="level-number">Niveau <b>{level}</b></div><div className="progress large"><i style={{ width: progress + "%" }}/></div><div className="progress-label"><span>{data.totalXp % 250} / 250 XP</span><span>Niveau {level + 1}</span></div><div className="next-reward"><span>🎁</span><div><b>Prochain palier</b><small>Continue tes quêtes pour gagner des récompenses.</small></div></div></div>
         </div>
@@ -252,30 +290,33 @@ export default function App() {
         <div className="section-intro"><span className="eyebrow">TON PROGRAMME DU JOUR</span><h2>{selectedPlan ? workoutPlans.find(plan => plan.id === selectedPlan)?.name : "Quelle aventure aujourd'hui ?"}</h2><p>{selectedPlan ? "Voici les exercices prévus. Adapte toujours les réglages à ton confort." : "Choisis une séance préparée pour toi : les machines et les répétitions seront déjà organisées."}</p></div>
         <div className="workout-layout">
           <div className="panel">
+            {summary && <p role="status" className="gentle-note">🏆 {summary}</p>}
             {!selectedPlan ? <>
               <div className="panel-heading"><div><span className="eyebrow">SÉANCES GUIDÉES</span><h3>Choisir une séance</h3></div><span className="count">{workoutPlans.length} programmes</span></div>
-              <div className="plan-grid">{workoutPlans.map(plan => <button className="plan-card" key={plan.id} onClick={() => setSelectedPlan(plan.id)}><span className="plan-emoji">{plan.emoji}</span><b>{plan.name}</b><small>{plan.description}</small><span className="plan-duration">{plan.duration} · {plan.exerciseIds.length} exercices</span><span className="plan-open">Voir la séance →</span></button>)}</div>
+              <div className="plan-grid">{workoutPlans.map(plan => <button className="plan-card" key={plan.id} onClick={() => { setSelectedPlan(plan.id); setSummary(""); }}><span className="plan-emoji">{plan.emoji}</span><b>{plan.name}</b><small>{plan.description}</small><span className="plan-duration">{plan.duration} · {plan.exerciseIds.length} exercices</span><span className="plan-open">Voir la séance →</span></button>)}</div>
             </> : <>
-              <div className="panel-heading"><div><span className="eyebrow">TA SÉANCE</span><h3>{workoutPlans.find(plan => plan.id === selectedPlan)?.emoji} {workoutPlans.find(plan => plan.id === selectedPlan)?.name}</h3></div><button className="text-button" onClick={() => { setSelectedPlan(null); setActive(null); setRunning(false); }}>← Toutes les séances</button></div>
-              {data.exercises.filter(exercise => workoutPlans.find(plan => plan.id === selectedPlan)?.exerciseIds.includes(exercise.id)).map((exercise, index) => <div className="machine-card" key={exercise.id}><div className="machine-icon">{index + 1}</div><div className="machine-detail"><b>{exercise.name}</b><small>{exercise.sets} séries · {exercise.reps} répétitions</small><p>{exercise.note}</p></div><button className="outline small-btn" onClick={() => { setActive(exercise); setCompletedSets(Array(exercise.sets).fill(false)); setSetWeights(Array(exercise.sets).fill("")); setElapsed(0); setRunning(false); }}>Démarrer</button></div>)}
+              <div className="panel-heading"><div><span className="eyebrow">TA SÉANCE</span><h3>{workoutPlans.find(plan => plan.id === selectedPlan)?.emoji} {workoutPlans.find(plan => plan.id === selectedPlan)?.name}</h3></div><button className="text-button" onClick={() => { if (active && !window.confirm("Quitter cet exercice sans enregistrer les séries en cours ?")) return; setActive(null); setSelectedPlan(null); setFinishedExercises([]); setPlanXp(0); setRunning(false); setRestRunning(false); }}>← Toutes les séances</button></div>
+              {planExercises.map((exercise, index) => <div className="machine-card" key={exercise.id}><div className="machine-icon">{index + 1}</div><div className="machine-detail"><b>{exercise.name}</b><small>{exercise.area === "Cardio" ? "Durée libre · repère : 8 min" : `${exercise.sets} séries · ${exercise.reps} répétitions prévues`}</small><p>{exercise.note}</p></div><button className="outline small-btn" disabled={finishedExercises.includes(exercise.id) || active?.id === exercise.id} onClick={() => startExercise(exercise)}>{finishedExercises.includes(exercise.id) ? "✓ Fait" : active?.id === exercise.id ? "En cours" : "Démarrer"}</button></div>)}
+              <p className="gentle-note">{finishedExercises.length}/{planExercises.length} exercices enregistrés · {planXp} XP</p>
+              <button className="complete-button" disabled={Boolean(active) || finishedExercises.length === 0} onClick={finishPlan}><Check size={16}/> Terminer la séance{finishedExercises.length < planExercises.length ? " (même partielle)" : ""}</button>
             </>}
             {admin && <div className="admin-list"><small>Catalogue complet : {data.exercises.length} exercices disponibles.</small></div>}
           </div>
-          <div className="panel timer-panel">
+          <div className="panel timer-panel" id="exercise-timer" style={{scrollMarginTop:16}}>
             <div className="timer-heading"><Timer/><span>CHRONOMÈTRE DE SÉANCE</span></div><div className="timer-display">{fmt(elapsed)}</div><p>Prends le temps qu'il te faut.</p>
             <div className="timer-actions"><button className="primary" onClick={() => setRunning(value => !value)}>{running ? <Pause size={16}/> : <Play size={16}/>} {running ? "Pause" : "Démarrer"}</button><button className="icon-button" onClick={() => { setElapsed(0); setRunning(false); }} aria-label="Réinitialiser"><RotateCcw size={17}/></button></div>
             {active && <div className="active-quest">
-              <span className="eyebrow">EXERCICE EN COURS</span><b>{active.name}</b><small>{active.reps} répétitions prévues par série · charge libre</small>
-              <div className="set-tracker">{Array.from({ length: active.sets }, (_, index) => <div className={completedSets[index] ? "set-row set-done" : "set-row"} key={index}>
-                <span className="set-number">Série {index + 1}</span>
-                <label className="weight-field"><input type="number" min="0" step="0.5" inputMode="decimal" placeholder="kg" value={setWeights[index] ?? ""} onChange={event => setSetWeights(values => values.map((value, i) => i === index ? event.target.value : value))}/><small>kg</small></label>
+              <span className="eyebrow">EXERCICE EN COURS</span><b>{active.name}</b><small>{isCardio ? "Durée libre, à ton rythme" : `${active.reps} répétitions prévues par série · charge libre`}</small>
+              {!isCardio && <><div className="set-tracker">{Array.from({ length: active.sets }, (_, index) => <div className={completedSets[index] ? "set-row set-done" : "set-row"} key={index}>
+                <span className="set-number">Série {index + 1}<label className="weight-field"><input aria-label={`Répétitions série ${index + 1}`} type="number" min="1" step="1" inputMode="numeric" value={setReps[index] ?? ""} onChange={event => setSetReps(values => values.map((value, i) => i === index ? event.target.value : value))}/><small>reps</small></label></span>
+                <label className="weight-field"><input aria-label={`Charge série ${index + 1} en kg`} type="number" min="0" step="any" inputMode="decimal" placeholder="kg" value={setWeights[index] ?? ""} onChange={event => setSetWeights(values => values.map((value, i) => i === index ? event.target.value : value))}/><small>kg</small></label>
                 <button className="set-check" onClick={() => setCompletedSets(values => values.map((value, i) => i === index ? !value : value))}>{completedSets[index] ? "✓ Faite" : "Valider"}</button>
               </div>)}</div>
-              <div className="rest-presets"><span>Repos entre les séries</span><button className="outline" onClick={() => { setRestRemaining(60); setRestRunning(true); }}>60 s</button><button className="outline" onClick={() => { setRestRemaining(90); setRestRunning(true); }}>90 s</button></div>
-              <button className="complete-button" disabled={!completedSets.some(Boolean)} onClick={() => logExercise(active)}><Check size={16}/> Enregistrer {completedSets.filter(Boolean).length}/{active.sets} séries · XP</button>
+              <div className="rest-presets"><span>Repos entre les séries</span><button className="outline" onClick={() => { setRestRemaining(60); setRestRunning(true); }}>60 s</button><button className="outline" onClick={() => { setRestRemaining(90); setRestRunning(true); }}>90 s</button></div></>}
+              <button className="complete-button" disabled={isCardio ? elapsed < 1 : !completedSets.some(Boolean)} onClick={() => logExercise(active)}><Check size={16}/> {isCardio ? "Enregistrer mon cardio" : `Enregistrer ${completedSets.filter(Boolean).length}/${active.sets} séries`} · XP</button>
             </div>}
             <div className="rest-box"><div><span className="eyebrow">TEMPS DE REPOS</span><strong>{fmt(restRemaining)}</strong></div><div className="timer-actions"><button className="outline" onClick={() => { setRestRemaining(60); setRestRunning(false); }}>60 sec</button><button className="outline" onClick={() => { setRestRemaining(90); setRestRunning(false); }}>90 sec</button><button className="icon-button" onClick={() => setRestRunning(value => !value)} aria-label="Démarrer ou mettre en pause le repos">{restRunning ? <Pause size={15}/> : <Play size={15}/>}</button></div></div>
-            <div className="gentle-note">💜 <span>Ton corps donne le tempo. Si un mouvement provoque ou augmente une douleur, arrête-le et demande conseil à un professionnel de santé.</span></div>
+            <div className="gentle-note">💜 <span>Ton corps donne le tempo. Les séances sont des exemples, pas des prescriptions. En cas de douleur au dos, demande conseil à un professionnel de santé avant de suivre un programme. Arrête tout mouvement qui provoque ou augmente une douleur.</span></div>
           </div>
         </div>
         {admin && <div className="panel admin-panel"><div className="panel-heading"><div><span className="eyebrow">ADMINISTRATION</span><h3>Ajouter une machine / un exercice</h3></div><Settings/></div>
@@ -295,7 +336,7 @@ export default function App() {
       </section>}
 
       {tab === "history" && <section className="page"><div className="section-intro"><span className="eyebrow">TES VICTOIRES</span><h2>Le chemin déjà parcouru</h2><p>Chaque entrée est une preuve que tu avances.</p></div><div className="panel">
-        {data.sessions.length === 0 ? <div className="empty"><History size={36}/><h3>Ton histoire commence ici</h3><p>Ta première activité apparaîtra après ta première quête.</p><button className="primary" onClick={() => setTab("workout")}>Faire ma première séance</button></div> : data.sessions.map(session => <div className="history-row" key={session.id}><div className="history-icon"><Dumbbell/></div><div><b>{session.exercise}</b><small>{new Date(session.date).toLocaleString("fr-BE")} · {session.sets} séries × {session.reps} · {fmt(session.duration || 0)}</small></div><span className="xp-tag">+{session.xp} XP</span></div>)}
+        {data.sessions.length === 0 ? <div className="empty"><History size={36}/><h3>Ton histoire commence ici</h3><p>Ta première activité apparaîtra après ta première quête.</p><button className="primary" onClick={() => setTab("workout")}>Faire ma première séance</button></div> : data.sessions.map(session => <div className="history-row" key={session.id}><div className="history-icon"><Dumbbell/></div><div><b>{session.exercise}</b><small>{new Date(session.date).toLocaleString("fr-BE")} · {session.cardioMinutes !== undefined ? "Cardio" : `${session.sets} séries · ${session.actualReps?.join(" / ") ?? session.reps} reps`} · {fmt(session.duration || 0)}{session.plan ? ` · ${session.plan}` : ""}</small>{Array.isArray(session.weights) && session.weights.length > 0 && <small>Charges : {session.weights.map(w => w === null ? "non renseignée" : `${w} kg`).join(" / ")}</small>}</div><span className="xp-tag">+{session.xp} XP</span></div>)}
       </div></section>}
 
       {tab === "badges" && <section className="page"><div className="section-intro"><span className="eyebrow">COLLECTION</span><h2>Les trophées de l'aventurière</h2><p>Ils se débloquent naturellement au fil de tes séances.</p></div><div className="badge-grid">{badges.map(badge => <div className={badge.unlocked ? "badge-card unlocked" : "badge-card locked"} key={badge.name}><div className="badge-art">{badge.icon}</div><div><b>{badge.name}</b><small>{badge.detail}</small><span>{badge.unlocked ? "✓ DÉBLOQUÉ" : "À DÉBLOQUER"}</span></div></div>)}</div></section>}
