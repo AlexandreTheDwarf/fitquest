@@ -216,7 +216,7 @@ export default function App() {
             ) : (
               <Workout
                 key={selected?.id}
-                {...{ data, update, selected }}
+                {...{ data, update, selected, pending, storageError: error }}
                 select={(p) => {
                   setSelected(p)
                   top()

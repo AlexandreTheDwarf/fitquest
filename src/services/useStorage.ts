@@ -38,6 +38,17 @@ export function useStorage() {
       connection?.close()
     }
   }, [])
+  // Avertissement de dernier recours sur les navigateurs qui prennent en charge
+  // beforeunload. Sur mobile, attendre la confirmation de sauvegarde reste essentiel.
+  useEffect(() => {
+    if (!data || (!pending && !error)) return
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ""
+    }
+    window.addEventListener("beforeunload", warn)
+    return () => window.removeEventListener("beforeunload", warn)
+  }, [Boolean(data), pending, error])
   function save(next: State, restore = false) {
     setPending(true)
     const task = queue.current.then(async () => {

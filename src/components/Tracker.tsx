@@ -18,8 +18,8 @@ import { Machine, Advice } from "./Workout"
 import { pressStep } from "../domain/programs"
 import { CardioGuide } from "./ProgramGuide"
 
-type Props = { draft: Draft; data: State; update: Update; complete: (id: string) => void }
-export function Tracker({ draft: d, data, update, complete }: Props) {
+type Props = { draft: Draft; data: State; update: Update; complete: (id: string) => void; pending: boolean; storageError: string }
+export function Tracker({ draft: d, data, update, complete, pending, storageError }: Props) {
   const now = useClock()
   const step = d.steps[d.index],
     e = step.exercise,
@@ -91,7 +91,11 @@ export function Tracker({ draft: d, data, update, complete }: Props) {
       </div>
       {paused && (
         <p className="note" role="status">
-          Séance en pause. Reprends quand tu veux, même après avoir fermé l’application.
+          {storageError
+            ? "Pause non sauvegardée. Exporte ta progression avant de fermer."
+            : pending
+              ? "Enregistrement de la pause… Garde l’application ouverte."
+              : "Pause enregistrée · tu peux fermer FitQuest."}
         </p>
       )}
       <section key={d.index} className="panel stack">

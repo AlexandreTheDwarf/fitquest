@@ -123,12 +123,14 @@ type Props = {
   data: State
   update: Update
   selected: Plan | null
+  pending: boolean
+  storageError: string
   select: (p: Plan | null) => void
   complete: (id: string) => void
 }
-export function Workout({ data, update, selected, select, complete }: Props) {
+export function Workout({ data, update, selected, select, complete, pending, storageError }: Props) {
   const [query, setQuery] = useState("")
-  if (data.active) return <Tracker draft={data.active} data={data} update={update} complete={complete} />
+  if (data.active) return <Tracker draft={data.active} data={data} update={update} complete={complete} pending={pending} storageError={storageError} />
   function launch(name: string, list: Exercise[]) {
     const active = start(name, list)
     update((s) => (s.active ? s : { ...s, active }))

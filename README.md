@@ -8,7 +8,7 @@
 2. Démarre la séance. Pour les trois programmes de renforcement, la marche au début et à la fin est facultative. Toutes les étapes peuvent être passées.
 3. Ajuste le nombre de séries avec les boutons − et +. Saisis les répétitions effectuées, la charge si tu veux, puis valide la série. Touche **Faite** pour corriger une saisie. Le repos peut démarrer automatiquement entre deux séries ou manuellement. Modifie sa durée en secondes.
 4. Sur tapis ou vélo, laisse les minutes vides pour conserver le chronomètre ou saisis le temps du compteur. Les minutes décimales sont acceptées. Vitesse, distance et inclinaison sont facultatives.
-5. Utilise **Pause** pour exclure une interruption de la durée. Le compteur de séance continue pendant le verrouillage, la fermeture ou le passage en arrière-plan si tu ne l’as pas suspendu. Le repos est une échéance réelle. Le temps restant est recalculé au retour, sans alarme système en arrière-plan.
+5. Utilise **Pause** pour exclure une interruption de la durée. Le compteur de séance continue pendant le verrouillage, la fermeture ou le passage en arrière-plan si tu ne l’as pas suspendu. Attends la confirmation « Pause enregistrée » avant de fermer. Le repos est une échéance réelle. Le temps restant est recalculé au retour, sans alarme système en arrière-plan.
 6. Termine même si la séance est partielle. Seules les séries validées et les étapes cardio enregistrées comptent. Une séance vide peut être quittée sans gain ni ajout à l’historique.
 
 **Précaution santé** — Les programmes sont des exemples modulables. Fais vérifier les réglages en salle. En cas de douleur au dos, demande l’avis d’un professionnel de santé avant de suivre un programme. Arrête tout mouvement qui déclenche ou augmente une douleur. La charge est toujours libre et reste vide au départ.
@@ -127,6 +127,6 @@ Le moteur WebKit de Playwright permet de tester le rendu et le fonctionnement ho
 
 ## Publication après validation
 
-La branche de travail est `feat/fitquest-v1`. Une fois les tests et la revue validés, fusionner dans `main`. Le workflow GitHub Pages existant publie `dist/` sur un push vers `main`. Garder la base Vite `/fitquest/` et la même origine. Construire avec `npm run build` pour générer aussi `dist/sw.js`. Son cache contient tous les fichiers du build et change de nom lorsque leur contenu change. L’activation supprime uniquement les anciens caches de l’application et ne touche pas à IndexedDB.
+La branche de travail est `feat/fitquest-v1`. Une fois les tests et la revue validés, fusionner dans `main`. Le workflow GitHub Pages publie `dist/` sur un push vers `main`, uniquement après réussite du build et des tests unitaires et mobiles Chromium/WebKit. Le lancement manuel sur une branche de développement ne publie pas la production. Voir la [checklist de livraison V1](docs/ROADMAP.md). Garder la base Vite `/fitquest/` et la même origine. Construire avec `npm run build` pour générer aussi `dist/sw.js`. Son cache contient tous les fichiers du build et change de nom lorsque leur contenu change. L’activation supprime uniquement les anciens caches de l’application et ne touche pas à IndexedDB.
 
 Avant publication, compléter les essais sur appareils physiques Android et iOS, notamment l’installation, la reprise après verrouillage, la réouverture en mode avion et l’import depuis le sélecteur de fichiers.
