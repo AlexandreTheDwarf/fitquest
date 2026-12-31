@@ -935,3 +935,25 @@ button {
   display: block;
   margin-bottom: 8px;
 }
+
+/* Catalogue : un repère visuel même lorsque la fiche est repliée. */
+.catalog-search { display: grid; gap: 6px; margin: 12px 0; }
+.catalog-search input { width: 100%; min-width: 0; }
+.exercise-summary {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+  padding: 10px 0;
+}
+.exercise-summary::-webkit-details-marker { display: none; }
+.exercise-preview { display: block; min-width: 0; }
+.exercise-summary .visual { height: 66px; padding: 3px; }
+.exercise-label { min-width: 0; }
+.exercise-label small { display: block; }
+.exercise-chevron { justify-self: end; color: #b195ff; }
+details[open] > .exercise-summary { grid-template-columns: minmax(0, 1fr) 18px; }
+details[open] > .exercise-summary .exercise-preview { grid-row: 2; grid-column: 1 / -1; }
+details[open] > .exercise-summary .visual { height: 160px; padding: 6px; }
+details[open] > .exercise-summary .exercise-chevron { transform: rotate(90deg); }

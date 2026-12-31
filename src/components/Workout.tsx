@@ -18,13 +18,13 @@ export function Advice() {
     </p>
   )
 }
-export function Machine({ data, exercise: e }: { data: State; exercise: Exercise }) {
+export function Machine({ data, exercise: e, showVisual = true }: { data: State; exercise: Exercise; showVisual?: boolean }) {
   const last = lastWeight(data, e)
   const recent = performances(data, e)
   const older = data.legacy.filter((s) => matches(s, e))
   return (
     <div className="machine">
-      <ExerciseVisual exercise={e} />
+      {showVisual && <ExerciseVisual exercise={e} />}
       <small>
         {e.english && (
           <>
@@ -91,7 +91,9 @@ export function ExerciseRow({
 }) {
   return (
     <details>
-      <summary>
+      <summary className="exercise-summary">
+        <span className="exercise-preview" aria-hidden="true"><ExerciseVisual exercise={e} /></span>
+        <span className="exercise-label">
         {e.name}
         {e.optional ? " · facultatif" : ""}
         <small>
@@ -104,8 +106,10 @@ export function ExerciseRow({
               e.rest +
               " s"}
         </small>
+        </span>
+        <ChevronRight className="exercise-chevron" size={18} aria-hidden="true" />
       </summary>
-      <Machine data={data} exercise={e} />
+      <Machine data={data} exercise={e} showVisual={false} />
       {solo && (
         <button className="primary full" onClick={solo}>
           <Play />
@@ -123,19 +127,21 @@ type Props = {
   complete: (id: string) => void
 }
 export function Workout({ data, update, selected, select, complete }: Props) {
-  const [bike, setBike] = useState(false)
-  const [excluded, setExcluded] = useState<string[]>([])
-  function toggle(id: string) {
-    setExcluded((values) => (values.includes(id) ? values.filter((key) => key !== id) : [...values, id]))
-  }
+  const [query, setQuery] = useState("")
   if (data.active) return <Tracker draft={data.active} data={data} update={update} complete={complete} />
   function launch(name: string, list: Exercise[]) {
     const active = start(name, list)
     update((s) => (s.active ? s : { ...s, active }))
     select(null)
   }
-  if (!selected)
-    return (
+  if (selected) return <PlanPreview key={selected.id} data={data} selected={selected} select={select} launch={launch} />
+  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim()
+  const words = normalize(query).split(/\s+/).filter(Boolean)
+  const matchesQuery = data.exercises.filter((e) => {
+    const haystack = normalize([e.name, e.english, e.area].join(" "))
+    return words.every((word) => haystack.includes(word))
+  })
+  return (
       <>
         <h1>Choisis ta séance</h1>
         <PlanCards plans={data.plans} select={select} />
@@ -144,13 +150,26 @@ export function Workout({ data, update, selected, select, complete }: Props) {
         <Advice />
         <section className="panel">
           <h2>Catalogue des exercices</h2>
-          {data.exercises.map((e) => (
+          <label className="catalog-search">
+            Rechercher une machine
+            <input type="search" placeholder="Nom, zone ou nom anglais…" value={query} onChange={(event) => setQuery(event.target.value)} />
+          </label>
+          <small role="status">{matchesQuery.length} exercice{matchesQuery.length !== 1 ? "s" : ""}</small>
+          {matchesQuery.map((e) => (
             <ExerciseRow key={e.id} exercise={e} data={data} solo={() => launch(e.name, [e])} />
           ))}
-          {!data.exercises.length && <p>Ajoute un exercice dans les réglages.</p>}
+          {!data.exercises.length ? <p>Ajoute un exercice dans les réglages.</p> : !matchesQuery.length && <p>Aucun résultat. Essaie un autre nom ou une autre zone.</p>}
         </section>
       </>
     )
+}
+function PlanPreview({ data, selected, select, launch }: { data: State; selected: Plan; select: Props["select"]; launch: (name: string, list: Exercise[]) => void }) {
+  // Les choix appartiennent à cette préparation et ne sont pas conservés après sa fermeture.
+  const [bike, setBike] = useState(false)
+  const [excluded, setExcluded] = useState<string[]>([])
+  function toggle(id: string) {
+    setExcluded((values) => (values.includes(id) ? values.filter((key) => key !== id) : [...values, id]))
+  }
   const alternative =
     selected.id === "cardio" &&
     selected.exerciseIds.length === 1 &&
