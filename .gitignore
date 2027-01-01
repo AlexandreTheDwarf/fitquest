@@ -5,3 +5,10 @@ dist/
 .env
 .env.*
 !.env.example
+
+test-results/
+playwright-report/
+*.tsbuildinfo
+
+# Copies privées FitQuest
+fitquest-*.json
