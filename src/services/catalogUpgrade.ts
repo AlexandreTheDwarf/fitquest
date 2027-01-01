@@ -1,4 +1,4 @@
-import { additions, initial } from "../domain/catalog"
+import { additions, initial, oldIntros } from "../domain/catalog"
 import type { Plan, State } from "../domain/model"
 
 // Seules les fiches livrées à l'identique au format 2 peuvent être remplacées.
@@ -88,7 +88,7 @@ export function upgradePlacements(data: State): State {
     p.id === current.id &&
     p.name === current.name &&
     p.duration === current.duration &&
-    p.description === current.description &&
+    (p.description === current.description || p.description === oldIntros.glutes) &&
     p.exerciseIds.join(",") === oldIds.join(",") &&
     !fresh.some((e) => ids.has(e.id))
       ? current

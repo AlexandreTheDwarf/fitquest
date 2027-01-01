@@ -1,10 +1,26 @@
 import { pressArts, type PressArt, type Exercise, type Plan, type Reward, type State } from "./model"
+// Libellés déjà enregistrés dans les sauvegardes. Seuls ces textes de départ
+// sont actualisés à l’affichage, sans modifier les programmes de l’utilisatrice.
+export const oldIntros = {
+  glutes: "Marche en option, presse, abducteurs, pont fessier et extension de hanche à la poulie.",
+  legs: "Commence par la presse classique. Travaille ensuite l’arrière puis l’avant des cuisses, avec les mollets en option.",
+}
+export function planIntro(plan: Plan) {
+  const { id, description } = plan
+  if (
+    (id === "glutes" || id === "legs") &&
+    description === oldIntros[id] &&
+    plan.exerciseIds[0] === "treadmill-warmup"
+  )
+    return workoutPlans.find((p) => p.id === id)!.description
+  return description
+}
 const workoutPlans: Plan[] = [
   {
     id: "glutes",
     name: "Fessiers",
     duration: "35–45 min",
-    description: "Marche en option, presse, abducteurs, pont fessier et extension de hanche à la poulie.",
+    description: "Après la marche, retrouve la presse, les abducteurs, le pont fessier et la poulie.",
     exerciseIds: [
       "treadmill-warmup",
       ...pressArts,
@@ -19,7 +35,7 @@ const workoutPlans: Plan[] = [
     name: "Jambes",
     duration: "30–40 min",
     description:
-      "Commence par la presse classique. Travaille ensuite l’arrière puis l’avant des cuisses, avec les mollets en option.",
+      "Après la marche, passe à la presse classique puis travaille l’arrière et l’avant des cuisses. Les mollets sont en option.",
     exerciseIds: [
       "treadmill-warmup",
       "leg-press",

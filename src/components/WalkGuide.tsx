@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react"
-import { Bell, BellOff, SkipForward, Sun } from "lucide-react"
+import { Bell, BellOff, Play, SkipForward, Sun } from "lucide-react"
 import type { Draft, Step, Walk } from "../domain/model"
 import { elapsed, fmt } from "../domain/workout"
-import { guideTime, instruction, phaseAt, frenchNumber } from "../domain/walk"
+import { guideTime, instruction, phaseAt, frenchNumber, hasWalkTarget, stageLabel } from "../domain/walk"
 import { clearWalkAlert, notificationSupport, requestWalkAlerts, showWalkAlert } from "../services/walkAlerts"
 import { useClock } from "../services/useClock"
 
@@ -16,7 +16,7 @@ export function WalkAlerts({ draft, show }: { draft: Draft; show: boolean }) {
   const [delivery, setDelivery] = useState<"sent" | "failed">()
   const paused = draft.since === null
   const enabled = step.notify && !paused
-  const message = instruction(walk, index)
+  const message = instruction(walk, index, step.exercise)
   useEffect(() => {
     if (paused || index === previous.current) return
     previous.current = index
@@ -110,14 +110,16 @@ type Props = {
   walk: Walk
   liveMs: number
   paused: boolean
+  begin?: () => void
   skip: (index: number) => void
   stop: () => void
   toggle: (value: boolean) => void
 }
-export function WalkGuide({ step, walk, liveMs, paused, skip, stop, toggle }: Props) {
+export function WalkGuide({ step, walk, liveMs, paused, begin, skip, stop, toggle }: Props) {
   const phase = phaseAt(walk, guideTime(step, liveMs))
   const { stage, index, remaining } = phase
   const next = walk.stages[index + 1]
+  const target = hasWalkTarget(step.exercise)
   const [pending, setPending] = useState(false)
   const [denied, setDenied] = useState(false)
   async function allow() {
@@ -136,13 +138,42 @@ export function WalkGuide({ step, walk, liveMs, paused, skip, stop, toggle }: Pr
       setPending(false)
     }
   }
+  const alerts = (
+    <>
+      {notificationSupport() && (
+        <button aria-pressed={!!step.notify} disabled={pending} onClick={() => void allow()}>
+          {step.notify ? <BellOff /> : <Bell />}
+          {step.notify ? "Couper les notifications" : "Activer les notifications"}
+        </button>
+      )}
+      {denied && (
+        <small role="alert">
+          Notifications indisponibles ou refusées. Les indications à l’écran restent actives.
+        </small>
+      )}
+      <ScreenLight paused={paused} />
+      <small>
+        Garde FitQuest visible. Le téléphone peut suspendre les alertes en arrière-plan ou écran verrouillé.
+      </small>
+    </>
+  )
   return (
     <section className="walk-live stack">
       <div className="row">
         <span className="eyebrow grow">
-          {!stage ? "Marche libre" : "Palier " + (index + 1) + " / " + walk.stages.length}
+          {!stage
+            ? target
+              ? "Temps écoulé"
+              : "Marche libre"
+            : target && walk.stages.length === 1
+              ? begin
+                ? "Durée prévue"
+                : "Temps restant"
+              : "Palier " + (index + 1) + " / " + walk.stages.length}
         </span>
-        {stage && <strong aria-label="Temps restant">{fmt(remaining)}</strong>}
+        {(stage || target) && (
+          <strong aria-label={begin ? "Durée prévue" : "Temps restant"}>{fmt(remaining)}</strong>
+        )}
       </div>
       {stage && (
         <>
@@ -175,52 +206,45 @@ export function WalkGuide({ step, walk, liveMs, paused, skip, stop, toggle }: Pr
         </>
       )}
       <div role="status" aria-atomic="true" className="walk-cue">
-        {instruction(walk, index)}
+        {begin
+          ? "Attache le clip de sécurité. Démarre doucement et lance le chrono quand tu marches."
+          : instruction(walk, index, step.exercise)}
       </div>
+      {begin && (
+        <button className="primary full" onClick={begin}>
+          <Play />
+          Démarrer la marche
+        </button>
+      )}
       {stage && (
         <>
+          {next && <small>Ensuite · {stageLabel(next)}</small>}
+          {!next && !target && <small>Ensuite · fin des paliers, marche libre</small>}
           <small>
-            {next
-              ? "Ensuite · " +
-                next.minutes +
-                " min à " +
-                frenchNumber(next.speed) +
-                " km/h · pente " +
-                frenchNumber(next.incline) +
-                " %"
-              : "Ensuite · fin des paliers, marche libre"}
+            {!target && index === 0 && "Attache le clip de sécurité et démarre lentement. "}
+            Règle le tapis toi-même. Ralentis si besoin et arrête-toi en cas de douleur.
           </small>
-          <small>
-            {index === 0 && "Attache le clip de sécurité et démarre lentement. "}Règle le tapis toi-même selon
-            ton confort. Tu peux ralentir à tout moment.
-          </small>
-          <div className="row wrap">
-            {next && (
-              <button disabled={paused} className="grow" onClick={() => skip(index)}>
-                <SkipForward />
-                Palier suivant
+          {!target && (
+            <div className="row wrap">
+              {next && (
+                <button disabled={paused} className="grow" onClick={() => skip(index)}>
+                  <SkipForward />
+                  Palier suivant
+                </button>
+              )}
+              <button className="grow" onClick={stop}>
+                Marche libre
               </button>
-            )}
-            <button className="grow" onClick={stop}>
-              Marche libre
-            </button>
-          </div>
-          {notificationSupport() && (
-            <button aria-pressed={!!step.notify} disabled={pending} onClick={() => void allow()}>
-              {step.notify ? <BellOff /> : <Bell />}
-              {step.notify ? "Couper les notifications" : "Activer les notifications"}
-            </button>
+            </div>
           )}
-          {denied && (
-            <small role="alert">
-              Notifications indisponibles ou refusées. Les indications à l’écran restent actives.
-            </small>
+          {target ? (
+            <details className="walk-info">
+              <summary>Écran et notifications</summary>
+              <div className="stack">{alerts}</div>
+            </details>
+          ) : (
+            alerts
           )}
-          <ScreenLight paused={paused} />
-          <small>
-            Garde FitQuest visible. Le téléphone peut suspendre les alertes en arrière-plan ou écran
-            verrouillé.
-          </small>
         </>
       )}
     </section>

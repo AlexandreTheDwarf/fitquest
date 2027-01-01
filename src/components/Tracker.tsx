@@ -18,7 +18,7 @@ import { useClock } from "../services/useClock"
 import { Machine, Advice } from "./Workout"
 import { pressStep } from "../domain/programs"
 import { WalkGuide } from "./WalkGuide"
-import { skipStage } from "../domain/walk"
+import { guideTime, hasWalkTarget, phaseAt, skipStage } from "../domain/walk"
 import { CardioGuide } from "./ProgramGuide"
 
 type Props = {
@@ -49,7 +49,8 @@ export function Tracker({ draft: d, data, update, complete, pending, storageErro
     previousRest.current = rest
   }, [rest, restEnded, paused, d.vibrate, canVibrate])
   const liveMs = elapsed(d, now) + step.ms
-  const valid = !!cardioResult(step, liveMs)
+  const target = hasWalkTarget(e)
+  const waiting = target && paused && step.ms === 0
   function change(fn: (v: Draft) => Draft) {
     update((s) => {
       if (s.active?.id !== d.id || s.active.index !== d.index) return s
@@ -100,19 +101,21 @@ export function Tracker({ draft: d, data, update, complete, pending, storageErro
               Repos fini
             </strong>
           )}
-          <button onClick={() => change((v) => pause(v, Date.now()))}>
-            {paused ? (
-              <>
-                <Play />
-                Reprendre
-              </>
-            ) : (
-              <>
-                <Pause />
-                Pause
-              </>
-            )}
-          </button>
+          {!waiting && (
+            <button onClick={() => change((v) => pause(v, Date.now()))}>
+              {paused ? (
+                <>
+                  <Play />
+                  Reprendre
+                </>
+              ) : (
+                <>
+                  <Pause />
+                  Pause
+                </>
+              )}
+            </button>
+          )}
         </div>
         <div
           className="progress"
@@ -124,7 +127,7 @@ export function Tracker({ draft: d, data, update, complete, pending, storageErro
           <i style={{ width: (100 * (d.index + 1)) / d.steps.length + "%" }} />
         </div>
       </div>
-      {paused && (
+      {paused && !waiting && (
         <p className="note" role="status">
           {storageError
             ? "Pause non sauvegardée. Exporte ta progression avant de fermer."
@@ -145,7 +148,13 @@ export function Tracker({ draft: d, data, update, complete, pending, storageErro
         <div>
           <span className="eyebrow">
             {number > 0 && placements.length > 1 && `Placement ${number}/${placements.length} · `}
-            {e.optional ? "Étape facultative" : e.cardio ? "Durée libre" : "Charge libre"}
+            {target
+              ? "Marche guidée"
+              : e.optional
+                ? "Étape facultative"
+                : e.cardio
+                  ? "Durée libre"
+                  : "Charge libre"}
           </span>
           <h1>{e.name}</h1>
         </div>
@@ -155,6 +164,7 @@ export function Tracker({ draft: d, data, update, complete, pending, storageErro
             step={step}
             liveMs={liveMs}
             paused={paused}
+            begin={waiting ? () => change((v) => (v.since === null ? pause(v, Date.now()) : v)) : undefined}
             toggle={(notify) => edit((s) => (s.exercise.walk?.guided ? { ...s, notify } : s))}
             stop={() =>
               edit((s) => ({
@@ -179,52 +189,16 @@ export function Tracker({ draft: d, data, update, complete, pending, storageErro
         ) : (
           <Machine data={data} exercise={e} />
         )}
-        <fieldset disabled={paused} className="stack">
+        <fieldset disabled={paused && !target} className="stack">
           {e.cardio ? (
-            <>
-              <h2>Cardio · {fmt(Math.floor(liveMs / 1000))}</h2>
-              <CardioGuide exercise={e} seconds={Math.floor(liveMs / 1000)} />
-              {e.walk?.guided && (
-                <small>
-                  Note les valeurs réelles du tapis. Les consignes ne sont pas ajoutées aux statistiques.
-                </small>
-              )}
-              <small>
-                La durée mesurée est utilisée si tu laisses les minutes vides. Les autres champs sont
-                facultatifs.
-              </small>
-              <div className="grid2">
-                {(
-                  [
-                    ["minutes", "Durée (min)"],
-                    ["speed", "Vitesse (km/h)"],
-                    ["incline", "Pente (%)"],
-                    ["distance", "Distance (km)"],
-                  ] as const
-                ).map(([field, label]) => (
-                  <label key={field}>
-                    {label}
-                    <input
-                      inputMode="decimal"
-                      maxLength={12}
-                      value={step.fields[field]}
-                      onChange={(event) => {
-                        const value = event.target.value
-                        edit((s) => ({ ...s, fields: { ...s.fields, [field]: value } }))
-                      }}
-                      placeholder={field === "minutes" ? "Chrono" : "—"}
-                    />
-                  </label>
-                ))}
-              </div>
-              {!valid && liveMs >= 1000 && (
-                <small role="alert">Vérifie la durée et les valeurs numériques.</small>
-              )}
-              <button className="primary full" disabled={!valid} onClick={() => next(true)}>
-                <Check />
-                {last ? "Enregistrer et terminer" : "Enregistrer le cardio"}
-              </button>
-            </>
+            <CardioActions
+              step={step}
+              liveMs={liveMs}
+              waiting={waiting}
+              last={last}
+              edit={edit}
+              next={next}
+            />
           ) : (
             <>
               <div className="row">
@@ -371,7 +345,7 @@ export function Tracker({ draft: d, data, update, complete, pending, storageErro
               {restEnded && <small role="status">Repos écoulé. Repars à ton rythme.</small>}
             </>
           )}
-          {(!done || e.cardio) && (
+          {!done && !e.cardio && (
             <button onClick={() => next()}>
               <SkipForward />
               {last ? "Passer et terminer" : "Passer l’exercice"}
@@ -379,12 +353,107 @@ export function Tracker({ draft: d, data, update, complete, pending, storageErro
           )}
         </fieldset>
       </section>
-      {(!last || paused) && (
+      {(!last || (paused && !target)) && (
         <button className="link" onClick={() => end()}>
           Terminer la séance{e.cardio ? " sans ce cardio" : ""}
         </button>
       )}
       <Advice />
     </div>
+  )
+}
+
+function CardioActions({
+  step,
+  liveMs,
+  waiting,
+  last,
+  edit,
+  next,
+}: {
+  step: Step
+  liveMs: number
+  waiting: boolean
+  last: boolean
+  edit: (fn: (s: Step) => Step) => void
+  next: (include?: boolean) => void
+}) {
+  const e = step.exercise
+  const target = hasWalkTarget(e)
+  const finished = target && e.walk && !phaseAt(e.walk, guideTime(step, liveMs)).stage
+  const valid = !!cardioResult(step, liveMs)
+  const fields = (
+    <div className="stack">
+      <h2>Cardio · {fmt(Math.floor(liveMs / 1000))}</h2>
+      <CardioGuide exercise={e} seconds={Math.floor(liveMs / 1000)} />
+      {e.walk?.guided && (
+        <small>Note les valeurs réelles du tapis. Les consignes ne sont pas ajoutées aux statistiques.</small>
+      )}
+      <small>
+        La durée mesurée est utilisée si tu laisses les minutes vides. Les autres champs sont facultatifs.
+      </small>
+      <div className="grid2">
+        {(
+          [
+            ["minutes", "Durée (min)"],
+            ["speed", "Vitesse (km/h)"],
+            ["incline", "Pente (%)"],
+            ["distance", "Distance (km)"],
+          ] as const
+        ).map(([field, label]) => (
+          <label key={field}>
+            {label}
+            <input
+              inputMode="decimal"
+              maxLength={12}
+              value={step.fields[field]}
+              onChange={(event) => {
+                const value = event.target.value
+                edit((s) => ({ ...s, fields: { ...s.fields, [field]: value } }))
+              }}
+              placeholder={field === "minutes" ? "Chrono" : "—"}
+            />
+          </label>
+        ))}
+      </div>
+    </div>
+  )
+  const save = (
+    <button className="primary full" disabled={!valid} onClick={() => next(true)}>
+      <Check />
+      {last ? "Enregistrer et terminer" : "Enregistrer le cardio"}
+    </button>
+  )
+  const skip = (
+    <button onClick={() => next()}>
+      <SkipForward />
+      {last ? "Passer et terminer" : "Passer l’exercice"}
+    </button>
+  )
+  return (
+    <>
+      {!waiting &&
+        (target ? (
+          <details className="walk-info">
+            <summary>Relevé du tapis · {fmt(Math.floor(liveMs / 1000))}</summary>
+            {fields}
+          </details>
+        ) : (
+          fields
+        ))}
+      {!valid && liveMs >= 1000 && <small role="alert">Vérifie la durée et les valeurs numériques.</small>}
+      {(!target || finished) && save}
+      {target ? (
+        <details className="walk-info">
+          <summary>{finished ? "Passer sans enregistrer" : "Interrompre ou passer"}</summary>
+          <div className="stack">
+            {!waiting && !finished && save}
+            {skip}
+          </div>
+        </details>
+      ) : (
+        skip
+      )}
+    </>
   )
 }

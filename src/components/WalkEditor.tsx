@@ -1,6 +1,15 @@
 import { Plus, Trash2 } from "lucide-react"
 import type { Exercise } from "../domain/model"
-import { exampleWalk, formOf, parseWalk, totalMinutes, type WalkForm, type StageFields } from "../domain/walk"
+import {
+  exampleWalk,
+  formOf,
+  parseWalk,
+  totalMinutes,
+  isStrengthWalk,
+  strengthWalk,
+  type WalkForm,
+  type StageFields,
+} from "../domain/walk"
 
 type Props = { exercise: Exercise; form?: WalkForm; change: (next: WalkForm) => void; compact: boolean }
 const columns = [
@@ -10,7 +19,8 @@ const columns = [
 ] as const
 export function WalkEditor({ exercise: e, form, change, compact }: Props) {
   const example = exampleWalk(e)
-  const values = form ?? formOf(e.walk ?? example)
+  const preset = isStrengthWalk(e)
+  const values = form ?? formOf(preset ? strengthWalk(e) : (e.walk ?? example))
   const { stages, guided } = values
   const walk = parseWalk(values)
   const summary =
@@ -24,14 +34,16 @@ export function WalkEditor({ exercise: e, form, change, compact }: Props) {
   }
   const content = (
     <>
-      <div className="walk-mode grid2">
-        <button aria-pressed={guided} onClick={() => change({ ...values, guided: true })}>
-          Par paliers
-        </button>
-        <button aria-pressed={!guided} onClick={() => change({ ...values, guided: false })}>
-          Marche libre
-        </button>
-      </div>
+      {!preset && (
+        <div className="walk-mode grid2">
+          <button aria-pressed={guided} onClick={() => change({ ...values, guided: true })}>
+            Par paliers
+          </button>
+          <button aria-pressed={!guided} onClick={() => change({ ...values, guided: false })}>
+            Marche libre
+          </button>
+        </div>
+      )}
       {guided ? (
         <>
           <small>
@@ -58,6 +70,7 @@ export function WalkEditor({ exercise: e, form, change, compact }: Props) {
                   />
                 ))}
                 <button
+                  type="button"
                   aria-label={"Retirer le palier " + (i + 1)}
                   disabled={stages.length === 1}
                   onClick={() => change({ ...values, stages: stages.filter((_, k) => i !== k) })}
@@ -75,6 +88,7 @@ export function WalkEditor({ exercise: e, form, change, compact }: Props) {
           )}
           <div className="row wrap">
             <button
+              type="button"
               className="grow"
               disabled={stages.length >= 20}
               onClick={() => change({ ...values, stages: [...stages, { ...stages[stages.length - 1] }] })}
@@ -82,7 +96,11 @@ export function WalkEditor({ exercise: e, form, change, compact }: Props) {
               <Plus />
               Ajouter un palier
             </button>
-            <button className="link" onClick={() => change(formOf({ ...example, guided: true }))}>
+            <button
+              type="button"
+              className="link"
+              onClick={() => change(formOf({ ...example, guided: true }))}
+            >
               Réinitialiser
             </button>
           </div>
@@ -94,7 +112,11 @@ export function WalkEditor({ exercise: e, form, change, compact }: Props) {
       ) : (
         <small>Marche à ton rythme, sans consigne de vitesse ni de pente.</small>
       )}
-      <small>Tes choix sont mémorisés au démarrage.</small>
+      <small>
+        {preset
+          ? "Ces consignes s’appliqueront aux prochaines séances après enregistrement."
+          : "Tes choix sont mémorisés au démarrage."}
+      </small>
     </>
   )
   if (compact)
@@ -110,7 +132,7 @@ export function WalkEditor({ exercise: e, form, change, compact }: Props) {
   return (
     <section className="panel walk-editor stack">
       <div className="row wrap">
-        <h2 className="grow">Ma marche</h2>
+        <h2 className="grow">{preset ? "Consignes du tapis" : "Ma marche"}</h2>
         <strong className="accent" aria-live="polite">
           {summary}
         </strong>

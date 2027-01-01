@@ -11,6 +11,7 @@ import {
 } from "./model"
 import { earn } from "./progress"
 import { pressStep } from "./programs"
+import { hasWalkTarget } from "./walk"
 
 export const fmt = (seconds: number) =>
   [Math.floor(seconds / 60), Math.floor(seconds % 60)].map((n) => String(n).padStart(2, "0")).join(":")
@@ -33,7 +34,8 @@ export function start(name: string, exercises: Exercise[], now = Date.now()): Dr
     name,
     index: 0,
     steps: exercises.map(prepare),
-    since: now,
+    // L’installation sur le tapis ne compte pas comme un temps de marche.
+    since: hasWalkTarget(exercises[0]) ? null : now,
     restUntil: null,
     autoRest: true,
   }
@@ -113,11 +115,14 @@ function closeStep(d: Draft, now: number, saveCardio: boolean): Draft | null {
   }
 }
 export function advance(d: Draft, now: number, saveCardio = false): Draft {
-  if (d.index + 1 >= d.steps.length || d.since === null) return d
+  const next = d.steps[d.index + 1]
+  if (!next || (d.since === null && !hasWalkTarget(d.steps[d.index].exercise))) return d
   const closed = closeStep(d, now, saveCardio)
   // Le repos d’une série de presse continue pendant le changement de placement.
   const restUntil = betweenPlacements(d) && remaining(d, now) > 0 ? d.restUntil : null
-  return closed ? { ...closed, index: d.index + 1, since: now, restUntil } : d
+  return closed
+    ? { ...closed, index: d.index + 1, since: hasWalkTarget(next.exercise) ? null : now, restUntil }
+    : d
 }
 export function finish(state: State, id: string, now: number, saveCardio = false): State {
   const d = state.active

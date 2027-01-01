@@ -1,6 +1,11 @@
 # Journal des versions
 
-## 1.0.0 — candidate en revue, non publiée
+## Prochaine mise à jour
+
+- Échauffement et retour au calme sur tapis avec consignes préréglées et décompte lancé depuis la machine. Modification des consignes dans l’administration. La séance Cardio garde le choix entre marche libre et paliers.
+- En cas d’arrêt anticipé, possibilité d’enregistrer la durée réelle ou de passer l’étape. Les séances déjà lancées en mode libre restent en mode libre.
+
+## 1.0.0 — 1er janvier 2027
 
 - Séances guidées en français avec visuels locaux, marche par paliers modulables et quatre placements à la presse inclinée. Séries individuelles, repos, pause, reprise et fin partielle.
 - Catalogue illustré avec recherche et cinq photos de machines sous CC BY-SA 4.0. Photos personnelles possibles.
