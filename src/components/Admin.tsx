@@ -13,9 +13,11 @@ import {
   type State,
   type Update,
 } from "../domain/model"
-import { starterExercises } from "../domain/catalog"
+import { planIntro, starterExercises } from "../domain/catalog"
 import { move, removeExercise, upsert } from "../domain/admin"
 import { ExerciseVisual } from "./ExerciseVisual"
+import { WalkEditor } from "./WalkEditor"
+import { isStrengthWalk, parseWalk, totalMinutes, type WalkForm } from "../domain/walk"
 
 type Props = { data: State; update: Update; pending: boolean; error: string }
 type Section = "exercises" | "plans" | "rewards"
@@ -83,7 +85,7 @@ function PlanEditor({ item, data, submit, cancel }: { item?: Plan; data: State }
     >
       <label>
         Description
-        <textarea name="description" maxLength={2000} defaultValue={item?.description} />
+        <textarea name="description" maxLength={2000} defaultValue={item && planIntro(item)} />
       </label>
       <label>
         Durée indicative
@@ -225,6 +227,8 @@ function ExerciseEditor({ item, submit, cancel }: { item?: Exercise } & Actions)
   const e = item ?? blank
   const [cardio, setCardio] = useState(e.cardio)
   const [art, setArt] = useState(e.art)
+  const [walkForm, setWalkForm] = useState<WalkForm>()
+  const target = isStrengthWalk({ ...e, art, cardio })
   const [photo, setPhoto] = useState(e.photo)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
@@ -234,6 +238,8 @@ function ExerciseEditor({ item, submit, cancel }: { item?: Exercise } & Actions)
       cancel={cancel}
       onSave={(form) => {
         if (busy) return false
+        const preset = target && walkForm ? parseWalk(walkForm) : undefined
+        if (preset === null) return false
         const result = exerciseSchema.safeParse({
           id: item?.id ?? uid(),
           name: field(form, "name"),
@@ -245,10 +251,10 @@ function ExerciseEditor({ item, submit, cancel }: { item?: Exercise } & Actions)
           icon: e.icon,
           cardio,
           art,
-          walk: cardio && art === "treadmill" ? e.walk : undefined,
+          walk: cardio && art === "treadmill" ? (preset ?? e.walk) : undefined,
           photo,
           optional: form.has("optional"),
-          reps: Number(form.get("reps")),
+          reps: target ? (preset ? totalMinutes(preset) : e.reps) : Number(form.get("reps")),
           sets: cardio ? 1 : Number(form.get("sets")),
           rest: cardio ? e.rest : Number(form.get("rest")),
         })
@@ -268,24 +274,28 @@ function ExerciseEditor({ item, submit, cancel }: { item?: Exercise } & Actions)
         <input type="checkbox" checked={cardio} onChange={() => setCardio(!cardio)} />
         Cardio
       </label>
-      <div className="grid2">
-        {!cardio && (
+      {target ? (
+        <WalkEditor exercise={{ ...e, art, cardio }} form={walkForm} change={setWalkForm} compact={false} />
+      ) : (
+        <div className="grid2">
+          {!cardio && (
+            <label>
+              Séries
+              <input required type="number" name="sets" min="1" max="100" defaultValue={e.sets} />
+            </label>
+          )}
           <label>
-            Séries
-            <input required type="number" name="sets" min="1" max="100" defaultValue={e.sets} />
+            {cardio ? "Repère (min)" : "Répétitions"}
+            <input required type="number" name="reps" min="1" max="9999" defaultValue={e.reps} />
           </label>
-        )}
-        <label>
-          {cardio ? "Repère (min)" : "Répétitions"}
-          <input required type="number" name="reps" min="1" max="9999" defaultValue={e.reps} />
-        </label>
-        {!cardio && (
-          <label>
-            Repos (s)
-            <input required type="number" name="rest" min="0" max="3600" defaultValue={e.rest} />
-          </label>
-        )}
-      </div>
+          {!cardio && (
+            <label>
+              Repos (s)
+              <input required type="number" name="rest" min="0" max="3600" defaultValue={e.rest} />
+            </label>
+          )}
+        </div>
+      )}
       <label className="inline">
         <input type="checkbox" name="optional" defaultChecked={e.optional} />
         Étape facultative
@@ -465,9 +475,11 @@ export function Admin({ data, update, pending, error }: Props) {
                 {item.name}
                 {"art" in item && (
                   <small>
-                    {item.cardio
-                      ? item.reps + " min"
-                      : item.sets + " × " + item.reps + " · " + item.rest + " s"}
+                    {isStrengthWalk(item) && item.walk?.guided
+                      ? totalMinutes(item.walk) + " min"
+                      : item.cardio
+                        ? item.reps + " min"
+                        : item.sets + " × " + item.reps + " · " + item.rest + " s"}
                   </small>
                 )}
                 {"exerciseIds" in item && (

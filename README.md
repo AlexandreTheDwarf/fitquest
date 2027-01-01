@@ -2,14 +2,14 @@
 
 [FitQuest sur GitHub Pages](https://alexandrethedwarf.github.io/fitquest/) est une application sportive en français, utilisable hors ligne après installation du cache. React, TypeScript et Vite produisent un site statique. Aucun compte, abonnement, serveur applicatif, secret ou service de synchronisation n’est nécessaire.
 
-La [branche candidate](https://github.com/AlexandreTheDwarf/fitquest/tree/feat/fitquest-v1) est en revue dans la [PR nº 1](https://github.com/AlexandreTheDwarf/fitquest/pull/1). GitHub Pages reste sur la version de `main` jusqu’à validation explicite.
+La [V1](https://github.com/AlexandreTheDwarf/fitquest/pull/1) est publiée sur GitHub Pages. Les changements sur la [branche de travail](https://github.com/AlexandreTheDwarf/fitquest/tree/feat/fitquest-v1) sont soumis à validation avant publication.
 
 [Guide pour la salle](docs/GUIDE.md) · [Feuille de route](docs/ROADMAP.md) · [Crédits](docs/CREDITS.md)
 
 ## Partir en séance
 
 1. Dans **Séances**, choisis Fessiers, Jambes, Haut du corps ou Cardio. Déplie les fiches pour reconnaître le matériel, consulter les consignes, les alternatives et tes performances. Le catalogue permet aussi de commencer avec un seul exercice.
-2. Démarre la séance. Pour les trois programmes de renforcement, la marche au début et à la fin est facultative. Toutes les étapes peuvent être passées.
+2. Démarre la séance. Pour les trois programmes de renforcement, les consignes du tapis sont déjà prêtes. Sur le tapis, touche **Démarrer la marche** quand tu commences à marcher. Toutes les étapes peuvent être passées.
 3. Ajuste le nombre de séries avec les boutons − et +. Saisis les répétitions effectuées, la charge si tu veux, puis valide la série. Touche **Faite** pour corriger une saisie. Le repos peut démarrer automatiquement entre deux séries ou manuellement. Modifie sa durée en secondes. Le signal « Repos fini » reste visuel. Si le téléphone le permet, coche **Vibrer en fin de repos** pour cette séance.
 4. Sur tapis ou vélo, laisse les minutes vides pour conserver le chronomètre ou saisis le temps du compteur. Les minutes décimales sont acceptées. Vitesse, distance et inclinaison sont facultatives.
 5. Utilise **Pause** pour exclure une interruption de la durée. Le compteur de séance continue pendant le verrouillage, la fermeture ou le passage en arrière-plan si tu ne l’as pas suspendu. Attends la confirmation « Pause enregistrée » avant de fermer. Le repos est une échéance réelle. Le temps restant est recalculé au retour, sans alarme système en arrière-plan.
@@ -45,7 +45,22 @@ Ces quatre séries constituent ensemble le travail à la presse de cette séance
 
 Ces quatre placements correspondent à des préférences individuelles. La [revue de Martín-Fuentes, Oliva-Lozano et Muyor (2020)](https://pmc.ncbi.nlm.nih.gov/articles/PMC7369968/) étudie notamment la hauteur et l’écartement des pieds chez des adultes entraînés. Les résultats ne permettent pas de conclure qu’un placement active systématiquement davantage les fessiers. Privilégie une position confortable adaptée à la machine.
 
-### Marche par paliers
+### Tapis en début et en fin de séance
+
+Dans **Fessiers**, **Jambes** et **Haut du corps**, consulte **Tapis guidé** avant de démarrer. Les réglages de départ sont indicatifs.
+
+| Étape | Durée | Vitesse | Pente |
+| --- | --- | --- | --- |
+| Échauffement | 5 min | 3 km/h | 0 % |
+| Retour au calme | 5 min | 2,5 km/h | 0 % |
+
+Attache le clip de sécurité et démarre doucement. Règle la machine toi-même. Le décompte démarre uniquement quand tu touches **Démarrer la marche**. Ralentis selon ton confort et arrête-toi si tu as mal. Le retour au calme est une marche douce. Attends l’arrêt complet du tapis avant de descendre.
+
+À la fin du décompte, enregistre la marche. Le chrono continue jusqu’à la pause ou l’enregistrement. Corrige le temps et ajoute les mesures réelles dans **Relevé du tapis** si nécessaire. Pour finir plus tôt, ouvre **Interrompre ou passer** et enregistre la durée réalisée ou passe l’étape. Les consignes ne sont jamais enregistrées comme mesures.
+
+Pour préparer d’autres réglages, ouvre **Réglages → Administration → Exercices**, puis modifie la fiche de l’échauffement ou du retour au calme. Tu peux aussi y définir plusieurs paliers. Chaque fiche garde ses propres réglages pour les prochaines séances. Les guides personnalisés actifs sont repris. Une fiche qui était en marche libre reçoit le guide de départ pour les nouvelles séances, sans réactiver les anciens paliers désactivés. Une marche libre déjà commencée garde son mode.
+
+### Marche par paliers en séance Cardio
 
 Dans **Cardio → Tapis de marche**, choisis **Par paliers** ou **Marche libre**. Le parcours de départ comporte trois étapes indicatives.
 
@@ -55,7 +70,7 @@ Dans **Cardio → Tapis de marche**, choisis **Par paliers** ou **Marche libre**
 | 6 min | 3,5 km/h | 1 % |
 | 2 min | 3 km/h | 0 % |
 
-Modifie les minutes entières, les km/h et le pourcentage de pente pour chaque ligne. La virgule et le point sont acceptés pour la vitesse et la pente. Ajoute ou retire des paliers selon tes besoins. Le total est recalculé immédiatement. Les réglages sont conservés au démarrage et inclus dans la sauvegarde. **Réinitialiser** reprend l’exemple avec le repère de durée de la fiche. Dans les séances de renforcement, déplie l’échauffement ou le retour au calme pour programmer chacun séparément. Ces deux marches restent libres par défaut.
+Modifie les minutes entières, les km/h et le pourcentage de pente pour chaque ligne. La virgule et le point sont acceptés pour la vitesse et la pente. Ajoute ou retire des paliers selon tes besoins. Le total est recalculé immédiatement. Les réglages sont conservés au démarrage et inclus dans la sauvegarde. **Réinitialiser** reprend l’exemple avec le repère de durée de la fiche.
 
 Le guide affiche le temps restant, les réglages actuels et la prochaine étape. Règle le tapis manuellement et garde une allure où tu peux parler. **Pause** suspend le chrono et les paliers. **Palier suivant** avance le guide sans ajouter de durée fictive. **Marche libre** quitte le guide pour cette étape. Au dernier palier, tu peux continuer ou enregistrer le cardio. Le bilan conserve la durée mesurée ou corrigée et les mesures réelles que tu saisis. Les consignes ne deviennent jamais des performances.
 

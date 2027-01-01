@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronRight, Play, HeartPulse, Footprints, Dumbbell, Flame 
 import { type Exercise, type State, type Plan, type Update } from "../domain/model"
 import { lastWeight, performances, matches, details } from "../domain/history"
 import { start } from "../domain/workout"
+import { planIntro } from "../domain/catalog"
 import { MachinePhoto } from "./MachinePhoto"
 import { safety } from "../domain/safety"
 import { ExerciseVisual } from "./ExerciseVisual"
@@ -10,7 +11,15 @@ import { dateLabel, OldRecord } from "./History"
 import { Tracker } from "./Tracker"
 import { pressStep, programSteps } from "../domain/programs"
 import { WalkEditor } from "./WalkEditor"
-import { configureWalk, isTreadmill, totalMinutes, type WalkForm } from "../domain/walk"
+import {
+  configureWalk,
+  isTreadmill,
+  isStrengthWalk,
+  strengthWalk,
+  stageLabel,
+  totalMinutes,
+  type WalkForm,
+} from "../domain/walk"
 import { PressSelector } from "./Press"
 import { WeekExample, CardioGuide } from "./ProgramGuide"
 
@@ -139,6 +148,7 @@ export function ExerciseRow({
   exercise: Exercise
   solo?: () => void
 }) {
+  const target = isStrengthWalk(e) ? strengthWalk(e) : null
   return (
     <details>
       <summary className="exercise-summary">
@@ -147,18 +157,20 @@ export function ExerciseRow({
         </span>
         <span className="exercise-label">
           {e.name}
-          {e.optional ? " · facultatif" : ""}
+          {e.optional && !target ? " · facultatif" : ""}
           <small>
-            {e.cardio
-              ? e.walk?.guided
-                ? totalMinutes(e.walk) + " min de paliers · durée libre"
-                : "Durée libre · repère de " + e.reps + " min"
-              : e.sets +
-                (e.sets === 1 ? " série × " : " séries × ") +
-                e.reps +
-                (e.id === "glute-kickback" ? " rép. par côté · repos " : " rép. · repos ") +
-                e.rest +
-                " s"}
+            {target
+              ? target.stages.map(stageLabel).join(" puis ")
+              : e.cardio
+                ? e.walk?.guided
+                  ? totalMinutes(e.walk) + " min de paliers · durée libre"
+                  : "Durée libre · repère de " + e.reps + " min"
+                : e.sets +
+                  (e.sets === 1 ? " série × " : " séries × ") +
+                  e.reps +
+                  (e.id === "glute-kickback" ? " rép. par côté · repos " : " rép. · repos ") +
+                  e.rest +
+                  " s"}
           </small>
         </span>
         <ChevronRight className="exercise-chevron" size={18} aria-hidden="true" />
@@ -199,7 +211,9 @@ export function Workout({ data, update, selected, select, complete, pending, sto
     const steps = list.map((e) => configureWalk(e))
     if (!steps.length || !steps.every((e): e is Exercise => e !== null)) return
     const active = start(name, steps)
-    const saved = new Map(steps.filter(isTreadmill).map((e) => [e.id, e.walk]))
+    const saved = new Map(
+      steps.filter((e) => isTreadmill(e) && !isStrengthWalk(e)).map((e) => [e.id, e.walk]),
+    )
     update((s) =>
       s.active
         ? s
@@ -284,6 +298,7 @@ function PlanPreview({
   const available = programSteps(selected, data.exercises, !!alternative && bike, [])
   const positions = available.filter(pressStep)
   const exercises = available.filter((e) => !excluded.includes(e.id))
+  const targets = exercises.filter(isStrengthWalk)
   const steps = exercises.map(configure)
   const valid = steps.every((e): e is Exercise => e !== null)
   const sets = exercises.reduce((total, e) => total + (e.cardio ? 0 : e.sets), 0)
@@ -298,7 +313,7 @@ function PlanPreview({
       </div>
       <section>
         <h1>{selected.name}</h1>
-        <p>{selected.description}</p>
+        <p>{planIntro(selected)}</p>
       </section>
       {alternative && (
         <div className="row">
@@ -311,15 +326,32 @@ function PlanPreview({
         </div>
       )}
       {positions.length > 1 && <PressSelector positions={positions} excluded={excluded} toggle={toggle} />}
-      {exercises.filter(isTreadmill).map((e) => (
-        <WalkEditor
-          key={e.id}
-          exercise={e}
-          compact={exercises.length > 1}
-          form={walks.get(e.id)}
-          change={(form) => setWalks((prev) => new Map(prev).set(e.id, form))}
-        />
-      ))}
+      {targets.length > 0 && (
+        <section className="panel stack walk-plan">
+          <h2 className="row">
+            <Footprints /> Tapis guidé
+          </h2>
+          {targets.map((e) => (
+            <div key={e.id}>
+              <b>{e.name}</b>
+              {strengthWalk(e).stages.map((s, i) => (
+                <small key={i}>{stageLabel(s)}</small>
+              ))}
+            </div>
+          ))}
+        </section>
+      )}
+      {exercises
+        .filter((e) => isTreadmill(e) && !isStrengthWalk(e))
+        .map((e) => (
+          <WalkEditor
+            key={e.id}
+            exercise={e}
+            compact={exercises.length > 1}
+            form={walks.get(e.id)}
+            change={(form) => setWalks((prev) => new Map(prev).set(e.id, form))}
+          />
+        ))}
       {exercises.length === 1 && <CardioGuide exercise={exercises[0]} />}
       <Advice />
       {!valid && (

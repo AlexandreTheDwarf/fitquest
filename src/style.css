@@ -987,6 +987,20 @@ details[open] > .exercise-summary .exercise-chevron {
   transform: rotate(90deg);
 }
 
+.walk-plan h2 svg {
+  color: var(--accent);
+}
+.walk-plan > div {
+  padding-left: 12px;
+  border-left: 3px solid #9debd9;
+}
+.walk-plan > div:last-child {
+  border-color: var(--accent);
+}
+.walk-plan small {
+  color: #e2d9fa;
+  font-variant-numeric: tabular-nums;
+}
 .walk-editor,
 .walk-compact .stack {
   gap: 10px;

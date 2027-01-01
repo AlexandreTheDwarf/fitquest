@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { initial } from "../src/domain/catalog"
+import { initial, oldIntros, planIntro } from "../src/domain/catalog"
 import { pressArts, stateSchema, type Exercise } from "../src/domain/model"
 import {
   configureWalk,
@@ -12,7 +12,7 @@ import {
   skipStage,
   totalMinutes,
 } from "../src/domain/walk"
-import { finish, start, pause, seconds, elapsed } from "../src/domain/workout"
+import { advance, finish, start, pause, seconds, elapsed } from "../src/domain/workout"
 import { parseBackup, backup } from "../src/services/backup"
 
 const treadmill = initial.exercises.find((e) => e.id === "treadmill")!
@@ -72,13 +72,51 @@ describe("marche guidée", () => {
       distance: null,
     })
   })
-  it("laisse les échauffements et retours au calme libres et ne change pas le vélo", () => {
-    expect(configureWalk(initial.exercises[0])?.walk?.guided).toBe(false)
-    expect(configureWalk(initial.exercises.find((e) => e.id === "treadmill-cooldown")!)?.walk?.guided).toBe(
-      false,
-    )
+  const warmup = initial.exercises.find((e) => e.id === "treadmill-warmup")!
+  const cooldown = initial.exercises.find((e) => e.id === "treadmill-cooldown")!
+  it("guide les deux marches à plat, sans changer le cardio, le vélo ni les tapis personnalisés", () => {
+    for (const [e, speed] of [
+      [warmup, 3],
+      [cooldown, 2.5],
+    ] as const) {
+      const preset = configureWalk(e)!.walk!
+      expect(preset).toEqual({ guided: true, stages: [{ minutes: 5, speed, incline: 0 }] })
+      expect(phaseAt(preset, 299).remaining).toBe(1)
+      expect(phaseAt(preset, 300).stage).toBeNull()
+      expect(instruction(preset, 1, e)).toContain("Attends l’arrêt du tapis")
+    }
+    expect(configureWalk({ ...treadmill, id: "ma-marche" })!.walk!.guided).toBe(false)
+    expect(configureWalk(treadmill, { ...formOf(walk), guided: false })!.walk!.guided).toBe(false)
     const bike = initial.exercises.find((e) => e.id === "bike")!
     expect(configureWalk(bike)).toBe(bike)
+  })
+  it("applique les consignes aux nouvelles séances sans écraser un guide personnalisé ou une séance ouverte", () => {
+    const old = { ...cooldown, walk: { guided: false, stages: [{ minutes: 8, speed: 5, incline: 3 }] } }
+    const active = start("Retour", [old], 1000)
+    const saved = parseBackup(JSON.stringify(backup({ ...initial, active })))
+    expect(saved.active).toEqual(active)
+    expect(active.since).toBe(1000)
+    expect(configureWalk(old)!.walk).toEqual(exampleWalk(cooldown))
+    expect(configureWalk({ ...warmup, walk })!.walk).toEqual(walk)
+    expect(old.walk.guided).toBe(false)
+  })
+  it("exclut l’installation et la pause, permet un arrêt anticipé et ne fabrique aucune mesure", () => {
+    const d = start("Tapis", [configureWalk(warmup)!, configureWalk(cooldown)!], 0)
+    expect(seconds(d, 90000)).toBe(0)
+    expect(advance(d, 90000).steps[0].result).toBeNull()
+    const paused = pause(pause(d, 90000), 120000)
+    const next = advance(paused, 180000, true)
+    expect(next.steps[0].result).toEqual({ seconds: 30, speed: null, incline: null, distance: null })
+    expect(seconds(next, 240000)).toBe(30)
+    const active = pause(next, 240000)
+    const saved = finish({ ...initial, active }, active.id, 540000, true)
+    expect(saved.sessions[0].duration).toBe(330)
+    expect(saved.sessions[0].items[1].cardio).toEqual({
+      seconds: 300,
+      speed: null,
+      incline: null,
+      distance: null,
+    })
   })
 })
 describe("passage du catalogue 3 au catalogue 4", () => {
@@ -93,6 +131,7 @@ describe("passage du catalogue 3 au catalogue 4", () => {
   const exercises = [...initial.exercises.filter((e) => !e.id.startsWith("press-")), ...old]
   const glutes = {
     ...initial.plans[0],
+    description: oldIntros.glutes,
     exerciseIds: [
       "treadmill-warmup",
       ...oldArts,
@@ -122,6 +161,8 @@ describe("passage du catalogue 3 au catalogue 4", () => {
     expect(parseBackup(JSON.stringify(backup(migrated)))).toEqual(migrated)
   })
   it("respecte une routine personnalisée", () => {
+    expect(planIntro(glutes)).toBe(initial.plans[0].description)
+    expect(planIntro({ ...glutes, description: "Mon circuit" })).toBe("Mon circuit")
     const edited = { ...prior, plans: [{ ...glutes, name: "Ma presse" }] }
     const next = migrate(edited)
     expect(next.plans).toEqual(edited.plans)

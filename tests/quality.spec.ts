@@ -73,6 +73,7 @@ for (const [width, height] of [
         .click()
       await fits(page)
       await button(page, "Démarrer la séance").click()
+      await page.getByText("Interrompre ou passer").click()
       await button(page, "Passer l’exercice").click()
       await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2")
       await expect(page.getByText(/Ensuite · Flexion des jambes/)).toBeVisible()
@@ -86,6 +87,7 @@ for (const [width, height] of [
         await button(page, "Exercice suivant").click()
       }
       await button(page, "Passer l’exercice").click()
+      await page.getByText("Interrompre ou passer").click()
       page.once("dialog", (d) => d.accept())
       await button(page, "Passer et terminer").click()
       await expect(page.getByText("Séance terminée")).toBeVisible()
@@ -111,6 +113,7 @@ test("échec de sauvegarde, protection de fermeture et nouvelle tentative", asyn
   expect(await protectsChanges(page)).toBe(false)
   await button(page, /Jambes/).click()
   await button(page, "Démarrer la séance").click()
+  await button(page, "Démarrer la marche").click()
   await ready(page)
   await page.evaluate(() => {
     const original = IDBDatabase.prototype.transaction
@@ -215,6 +218,7 @@ test("repos avec vibration facultative, une seule alerte et minuteur actualisé"
   await ready(page)
   await button(page, /Jambes/).click()
   await button(page, "Démarrer la séance").click()
+  await page.getByText("Interrompre ou passer").click()
   await button(page, "Passer l’exercice").click()
   await expect(page.getByLabel("Vibrer en fin de repos")).not.toBeChecked()
   await page.getByLabel("Vibrer en fin de repos").check()
@@ -382,6 +386,7 @@ test("historique varié, calendrier, statistiques réelles et profil à 360 px",
   await button(page, "Accueil").click()
   await button(page, /Jambes/).click()
   await button(page, "Démarrer la séance").click()
+  await page.getByText("Interrompre ou passer").click()
   await button(page, "Passer l’exercice").click()
   await page.clock.setFixedTime(new Date(2026, 11, 26, 12, 8))
   await button(page, "Valider la série 1").click()
