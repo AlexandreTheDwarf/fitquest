@@ -24,7 +24,7 @@ import { Results } from "./components/History"
 import { level, week } from "./domain/progress"
 import { fmt } from "./domain/workout"
 import { type Plan } from "./domain/model"
-import { Portrait, Profile, Quests } from "./components/Profile"
+import { Portrait, Profile, Quests, LevelPath } from "./components/Profile"
 import { Shop, Badges } from "./components/Rewards"
 
 const nav = [
@@ -77,7 +77,7 @@ export default function App() {
       <aside className="sidebar">
         {brand}
         <button className="desktop identity" onClick={() => go("badges")}>
-          <Portrait animal={data.profile.avatar} />
+          <Portrait animal={data.profile.avatar} frame={data.profile.frame} />
           <span>
             {data.profile.name}
             <small>Niveau {rank}</small>
@@ -122,7 +122,7 @@ export default function App() {
             aria-label="Personnaliser mon profil"
             onClick={() => go("badges")}
           >
-            <Portrait animal={data.profile.avatar} />
+            <Portrait animal={data.profile.avatar} frame={data.profile.frame} />
           </button>
         </header>
         <section className="page stack">
@@ -203,7 +203,7 @@ export default function App() {
           )}
           {tab === "workout" &&
             (result ? (
-              <section className="panel narrow stack">
+              <section className="panel narrow stack recap">
                 <span className="eyebrow">Séance {result.partial ? "partielle" : "terminée"}</span>
                 <h1>
                   {result.name} · {fmt(result.duration)}
@@ -218,6 +218,7 @@ export default function App() {
                       ? "Enregistrement de la séance…"
                       : "✓ Séance enregistrée sur cet appareil"}
                 </small>
+                <LevelPath data={data} gained={result.xp} />
                 <Results session={result} />
                 {result.xp > 0 && (
                   <p>
@@ -225,6 +226,9 @@ export default function App() {
                   </p>
                 )}
                 {!result.xp && <p>Les gains sont limités à une fois par jour et quatre jours par semaine.</p>}
+                {level(data.totalXp - result.xp) < rank && (
+                  <button onClick={() => go("badges")}>Personnaliser mon personnage</button>
+                )}
                 <button className="primary" onClick={() => go("history")}>
                   Voir mon bilan
                 </button>
@@ -250,7 +254,7 @@ export default function App() {
             <>
               <h1>Mon personnage</h1>
               <div className="plans align-top">
-                <Profile data={data} update={update} />
+                <Profile data={data} update={update} pending={pending} error={error} />
                 <Quests data={data} />
               </div>
               <Badges data={data} />
@@ -261,6 +265,20 @@ export default function App() {
               <h1>Réglages</h1>
               <p>Administration locale de cet appareil, sans compte ni mot de passe.</p>
               <div className="narrow stack">
+                <div className="row wrap shortcuts">
+                  <button
+                    className="grow"
+                    onClick={() => document.getElementById("gestion")?.scrollIntoView()}
+                  >
+                    Administration
+                  </button>
+                  <button
+                    className="grow"
+                    onClick={() => document.getElementById("copies")?.scrollIntoView()}
+                  >
+                    Sauvegardes
+                  </button>
+                </div>
                 <InstallPanel
                   {...installation}
                   message={message}
@@ -276,7 +294,7 @@ export default function App() {
                   }}
                   disabled={pending || !!error}
                 />
-                <Admin key={restoreId} data={data} update={update} />
+                <Admin key={restoreId} data={data} update={update} pending={pending} error={error} />
               </div>
             </>
           )}

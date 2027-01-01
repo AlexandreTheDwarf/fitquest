@@ -109,7 +109,7 @@ export function Backups({ data, disabled, rescue, restore }: Props) {
     }
   }
   return (
-    <section className="panel stack">
+    <section className="panel stack" id="copies">
       <h2>Sauvegardes</h2>
       <p>
         Enregistrement automatique sur cet appareil uniquement. Exporte régulièrement un fichier et garde-le

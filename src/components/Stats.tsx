@@ -9,14 +9,20 @@ import { useClock } from "../services/useClock"
 const short = (date: Date) => date.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })
 const pretty = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 })
 function Trend({ data }: { data: State }) {
-  const options = new Map<string, { name: string; id: string; cardio: boolean }>()
-  for (const s of data.sessions)
-    for (const a of s.items) {
-      if (!options.has(a.id)) options.set(a.id, { id: a.id, name: a.name, cardio: !!a.cardio })
-    }
+  const options = new Map<string, { name: string; id: string; cardio: boolean; strength: boolean }>()
+  function add(id: string, name: string, cardio: boolean) {
+    const current = options.get(id)
+    options.set(id, {
+      id,
+      name: current?.name ?? name,
+      cardio: cardio || !!current?.cardio,
+      strength: !cardio || !!current?.strength,
+    })
+  }
+  for (const s of data.sessions) for (const a of s.items) add(a.id, a.name, !!a.cardio)
   for (const s of data.legacy) {
     const id = s.exerciseId ?? data.exercises.find((e) => e.name === s.exercise)?.id ?? s.exercise
-    if (!options.has(id)) options.set(id, { name: s.exercise, id, cardio: s.cardioMinutes !== undefined })
+    add(id, s.exercise, s.cardioMinutes !== undefined)
   }
   const [key, select] = useState("")
   const [chosen, setMetric] = useState<Metric>()
@@ -28,8 +34,10 @@ function Trend({ data }: { data: State }) {
         <p>Enregistre une série ou du cardio pour découvrir ton premier graphique.</p>
       </section>
     )
-  const list: Metric[] = exercise.cardio ? ["minutes", "distance", "speed", "incline"] : ["load", "reps"]
-  const metric = chosen ?? (series(data, exercise, list[0]).length ? list[0] : list[1])
+  const list: Metric[] = []
+  if (exercise.strength) list.push("load", "reps")
+  if (exercise.cardio) list.push("minutes", "distance", "speed", "incline")
+  const metric = chosen ?? list.find((k) => series(data, exercise, k).length > 0) ?? list[0]
   const values = series(data, exercise, metric).slice(-6)
   const max = Math.max(...values.map((p) => Math.abs(p.value)))
   return (
@@ -65,10 +73,24 @@ function Trend({ data }: { data: State }) {
       </div>
       {values.length ? (
         <figure>
-          <figcaption>Dernières mesures · {metrics[metric][1]}</figcaption>
+          <figcaption>
+            <span className="eyebrow">
+              Dernière mesure · {short(new Date(values[values.length - 1].date))}
+            </span>
+            <strong>
+              {pretty(values[values.length - 1].value)} {metrics[metric][1]}
+            </strong>
+            <small>
+              {values.length > 1 ? "Du plus ancien au plus récent" : "Première mesure"} · {metrics[metric][1]}
+            </small>
+          </figcaption>
           {values.map((p, i) => (
             <div className="bar row" key={i}>
-              <span>{short(new Date(p.date))}</span>
+              <time dateTime={p.date}>
+                {short(new Date(p.date))}
+                {new Date(p.date).getFullYear() !== new Date().getFullYear() &&
+                  " " + new Date(p.date).getFullYear()}
+              </time>
               <div className="grow">
                 <i
                   style={{ width: (max ? (Math.abs(p.value) * 100) / max : 0) + "%" }}
@@ -96,6 +118,7 @@ export function Stats({ data }: { data: State }) {
   const count = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate()
   const month = sessions.filter((s) => day(new Date(s.date)).slice(0, 7) === day(first).slice(0, 7))
   const days = activeDays(month)
+  const monthly = totals(month)
   const weekly = week(sessions, anchor),
     summary = totals(weekly)
   const from = monday(anchor),
@@ -171,6 +194,25 @@ export function Stats({ data }: { data: State }) {
             <small>
               ● Jour de séance · {month.length} séance{month.length !== 1 ? "s" : ""} ce mois
             </small>
+            <div className="month-report">
+              <h3>Bilan du mois</h3>
+              <div className="grid2 stats">
+                <div>
+                  <small>Temps</small>
+                  <b>{duration(monthly.duration)}</b>
+                </div>
+                <div>
+                  <small>Cardio</small>
+                  <b>{duration(monthly.cardio)}</b>
+                </div>
+              </div>
+              <small>
+                {monthly.reps} répétitions · {days.size} jour{days.size !== 1 ? "s" : ""} de séance
+              </small>
+              {monthly.distanceCount > 0 && (
+                <small>Distance renseignée · {pretty(monthly.distance)} km</small>
+              )}
+            </div>
             <button
               onClick={() => {
                 setAnchor(today)
@@ -204,7 +246,7 @@ export function Stats({ data }: { data: State }) {
                 <b>{duration(summary.cardio)}</b>
               </div>
             </div>
-            {summary.distance > 0 && <small>Distance renseignée · {pretty(summary.distance)} km</small>}
+            {summary.distanceCount > 0 && <small>Distance renseignée · {pretty(summary.distance)} km</small>}
           </section>
         </div>
         <Trend data={data} />

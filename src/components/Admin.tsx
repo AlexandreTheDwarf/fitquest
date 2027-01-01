@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react"
+import { useRef, useEffect, useState, type FormEvent, type ReactNode } from "react"
 import { ArrowUp, ArrowDown, Trash2, Pencil, Plus, X } from "lucide-react"
 import {
   artNames,
@@ -17,7 +17,7 @@ import { starterExercises } from "../domain/catalog"
 import { move, removeExercise, upsert } from "../domain/admin"
 import { ExerciseVisual } from "./ExerciseVisual"
 
-type Props = { data: State; update: Update }
+type Props = { data: State; update: Update; pending: boolean; error: string }
 type Section = "exercises" | "plans" | "rewards"
 const labels = { exercises: "Exercices", plans: "Programmes", rewards: "Récompenses" }
 const addLabel = {
@@ -51,12 +51,14 @@ function Editor({
       </label>
       {children}
       {invalid && <p role="alert">Vérifie les champs et ajoute au moins un exercice à chaque programme.</p>}
-      <button className="primary" type="submit">
-        Enregistrer
-      </button>
-      <button type="button" onClick={cancel}>
-        Annuler
-      </button>
+      <div className="editor-actions">
+        <button className="primary" type="submit">
+          Enregistrer
+        </button>
+        <button type="button" onClick={cancel}>
+          Annuler
+        </button>
+      </div>
     </form>
   )
 }
@@ -89,7 +91,7 @@ function PlanEditor({ item, data, submit, cancel }: { item?: Plan; data: State }
       </label>
       <h3>Ordre des exercices</h3>
       {ids.map((id, i) => (
-        <div className="row" key={id}>
+        <div className="row order-item" key={id}>
           <span className="grow">
             {i + 1}. {data.exercises.find((e) => e.id === id)?.name}
           </span>
@@ -357,18 +359,30 @@ function ExerciseEditor({ item, submit, cancel }: { item?: Exercise } & Actions)
     </Editor>
   )
 }
-export function Admin({ data, update }: Props) {
+export function Admin({ data, update, pending, error }: Props) {
+  const panel = useRef<HTMLElement>(null)
+  const [filter, setFilter] = useState("")
   const [section, change] = useState<Section>("plans")
   const [editing, edit] = useState<string | null>(null)
   const [status, setStatus] = useState("")
-  const items = data[section]
+  useEffect(() => {
+    if (editing || status) panel.current?.scrollIntoView({ block: "start" })
+  }, [editing, status])
+  const clean = (s: string) =>
+    s
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim()
+  const items = data[section].filter((item) => clean(item.name).includes(clean(filter)))
   function submit(item: Exercise | Reward | Plan) {
     update((state) => {
       if ("exerciseIds" in item) return { ...state, plans: upsert(state.plans, item) }
       if ("cost" in item) return { ...state, rewards: upsert(state.rewards, item) }
       return { ...state, exercises: upsert(state.exercises, item) }
     })
-    setStatus(item.name + " enregistré.")
+    setFilter("")
+    setStatus("Modifications enregistrées · " + item.name)
     edit(null)
   }
   function remove(id: string, name: string) {
@@ -389,11 +403,12 @@ export function Admin({ data, update }: Props) {
         ? removeExercise(s, id)
         : { ...s, [section]: s[section].filter((item) => item.id !== id) },
     )
+    setFilter("")
     setStatus("Suppression effectuée.")
   }
   const actions = { submit, cancel: () => edit(null) }
   return (
-    <section className="panel stack">
+    <section ref={panel} id="gestion" className="panel stack admin">
       <h2>Administration</h2>
       {!editing ? (
         <>
@@ -402,6 +417,7 @@ export function Admin({ data, update }: Props) {
             <select
               value={section}
               onChange={(event) => {
+                setFilter("")
                 change(event.target.value as Section)
                 setStatus("")
               }}
@@ -417,17 +433,58 @@ export function Admin({ data, update }: Props) {
             <Plus />
             {addLabel[section]}
           </button>
-          {status && <small role="status">{status}</small>}
+          {status && (
+            <small className={error ? "unsaved" : "saved"} role="status">
+              {error ? "Enregistrement impossible. Exporte ta copie." : pending ? "Enregistrement…" : status}
+            </small>
+          )}
+          {data[section].length > 5 && (
+            <label>
+              Filtrer la liste
+              <input
+                type="search"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                placeholder="Nom à rechercher"
+              />
+            </label>
+          )}
+          {!items.length && (
+            <small>
+              {filter ? "Aucun résultat pour ce nom." : "Liste vide. Tu peux ajouter un premier élément."}
+            </small>
+          )}
           {items.map((item) => (
             <div key={item.id} className="row">
+              {"art" in item && (
+                <span className="admin-visual" aria-hidden="true">
+                  <ExerciseVisual exercise={item} />
+                </span>
+              )}
               <span className="grow">
                 {item.name}
+                {"art" in item && (
+                  <small>
+                    {item.cardio
+                      ? item.reps + " min"
+                      : item.sets + " × " + item.reps + " · " + item.rest + " s"}
+                  </small>
+                )}
+                {"exerciseIds" in item && (
+                  <small>
+                    {item.exerciseIds.length} étape{item.exerciseIds.length > 1 ? "s" : ""}
+                  </small>
+                )}
                 {"cost" in item && <small>{item.cost} pièces</small>}
               </span>
               <button aria-label={"Modifier " + item.name} onClick={() => edit(item.id)}>
                 <Pencil />
               </button>
-              <button aria-label={"Supprimer " + item.name} onClick={() => remove(item.id, item.name)}>
+              <button
+                className="danger-icon"
+                aria-label={"Supprimer " + item.name}
+                onClick={() => remove(item.id, item.name)}
+              >
                 <Trash2 />
               </button>
             </div>

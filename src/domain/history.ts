@@ -9,19 +9,18 @@ export function performances(data: State, exercise: Pick<Exercise, "id" | "name"
   )
 }
 export function lastWeight(data: State, e: Exercise) {
-  const known = performances(data, e).flatMap((a) =>
-    a.sets
+  const results = [
+    ...performances(data, e).map((a) => ({ date: a.date, weights: a.sets.map((s) => s.weight) })),
+    ...data.legacy.filter((s) => matches(s, e)).map((s) => ({ date: s.date, weights: s.weights ?? [] })),
+  ].sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
+  for (const item of results) {
+    const value = item.weights
       .slice()
       .reverse()
-      .map((s) => s.weight),
-  )
-  return (
-    known.find((w) => w !== null) ??
-    data.legacy
-      .filter((s) => matches(s, e))
-      .flatMap((s) => s.weights?.slice().reverse() ?? [])
       .find((w) => w !== null)
-  )
+    if (value !== undefined) return value
+  }
+  return undefined
 }
 export function details(a: Activity) {
   if (!a.cardio)

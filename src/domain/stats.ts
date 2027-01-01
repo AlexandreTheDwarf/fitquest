@@ -9,6 +9,7 @@ export function totals(sessions: Session[]) {
     duration: sessions.reduce((total, s) => total + s.duration, 0),
     reps: rows.reduce((total, r) => total + r.reps, 0),
     cardio: items.reduce((total, a) => total + (a.cardio?.seconds ?? 0), 0),
+    distanceCount: items.filter((a) => a.cardio?.distance != null).length,
     distance: items.reduce((total, a) => total + (a.cardio?.distance ?? 0), 0),
   }
 }
@@ -74,5 +75,5 @@ export function series(data: State, exercise: { id: string; name: string }, metr
         s.actualReps?.reduce((sum, r) => sum + r, 0),
       )
   }
-  return points.sort((a, b) => a.date.localeCompare(b.date))
+  return points.sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
 }

@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { CalendarDays, ScrollText, CheckCircle2 } from "lucide-react"
-import { avatars, titles, type State, type Update } from "../domain/model"
-import { day, week, level, activeDays } from "../domain/progress"
+import { avatars, frames, titles, type State, type Update } from "../domain/model"
+import { day, week, level, activeDays, titleLevels, unlocks } from "../domain/progress"
 import { useClock } from "../services/useClock"
 
 const colors = {
@@ -10,13 +10,32 @@ const colors = {
   loup: ["#739ad1", "#e4efff"],
   panda: ["#f5ede3", "#fffaf4"],
 }
-export function Portrait({ animal }: { animal: State["profile"]["avatar"] }) {
+const rims = ["#ad82f6", "#7ef5d6", "#ff95bc", "#ffce70", "#a9dbff"]
+export function Portrait({
+  animal,
+  frame,
+}: {
+  animal: State["profile"]["avatar"]
+  frame?: State["profile"]["frame"]
+}) {
+  const idx = frames.indexOf(frame ?? frames[0])
+  const color = rims[idx]
   const [fur, cream] = colors[animal]
   const panda = animal === "panda"
   return (
     <svg viewBox="0 0 96 96" className="portrait" role="img" aria-label={"Avatar " + animal}>
-      <circle cx="48" cy="48" r="46" fill="#453172" stroke="#ad82f6" strokeWidth="3" />
-      <path d="M17 81Q24 62 48 59Q72 62 79 81Q48 106 17 81" fill="#9064ef" />
+      <circle cx="48" cy="48" r="46" fill="#453172" stroke={color} strokeWidth="4" />
+      <path d="M17 81Q24 62 48 59Q72 62 79 81Q48 106 17 81" fill={idx ? color : "#9064ef"} />
+      {idx > 0 && <path d="M40 11l4 4 4-9 4 9 4-4-1 8H41Z" fill={color} />}
+      {idx > 1 &&
+        [-1, 1].map((side) => (
+          <path
+            key={side}
+            transform={"translate(48) scale(" + side + " 1)"}
+            d="M36 35l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"
+            fill={color}
+          />
+        ))}
       <path d="M27 67L48 86L69 67" stroke="#ffe199" strokeWidth="4" fill="none" />
       {[-1, 1].map((side) => (
         <g key={side} transform={`translate(48 0) scale(${side} 1)`}>
@@ -46,7 +65,51 @@ export function Portrait({ animal }: { animal: State["profile"]["avatar"] }) {
     </svg>
   )
 }
-export function Profile({ data, update }: { data: State; update: Update }) {
+export function LevelPath({ data, gained = 0 }: { data: State; gained?: number }) {
+  const rank = level(data.totalXp)
+  const next = unlocks(rank + 1)
+  const advanced = rank > level(data.totalXp - gained)
+  return (
+    <div className="level-path">
+      <div className="row">
+        <Portrait animal={data.profile.avatar} frame={data.profile.frame} />
+        <div className="grow">
+          <b>
+            {data.profile.name} · Niv. {rank}
+          </b>
+          <div
+            className="progress"
+            role="progressbar"
+            aria-label="Expérience du niveau"
+            aria-valuenow={data.totalXp % 250}
+            aria-valuemax={250}
+          >
+            <i style={{ width: (data.totalXp % 250) / 2.5 + "%" }} />
+          </div>
+          <small>
+            {data.totalXp % 250} / 250 XP · {data.totalXp} XP au total
+          </small>
+        </div>
+      </div>
+      {advanced && unlocks(rank) && <p className="saved">Débloqué · {unlocks(rank)}</p>}
+      <small>
+        Encore {250 - (data.totalXp % 250)} XP pour le niveau {rank + 1}
+        {next && " · " + next}
+      </small>
+    </div>
+  )
+}
+export function Profile({
+  data,
+  update,
+  pending,
+  error,
+}: {
+  data: State
+  update: Update
+  pending: boolean
+  error: string
+}) {
   const [profile, set] = useState(data.profile)
   const rank = level(data.totalXp)
   const [status, show] = useState("")
@@ -63,9 +126,9 @@ export function Profile({ data, update }: { data: State; update: Update }) {
       }}
     >
       <div className="row">
-        <Portrait animal={profile.avatar} />
+        <Portrait animal={profile.avatar} frame={profile.frame} />
         <div>
-          <h2>{data.profile.name}</h2>
+          <h2>{profile.name || "Ton personnage"}</h2>
           <small>
             Niveau {rank} · {data.totalXp} XP
           </small>
@@ -92,7 +155,7 @@ export function Profile({ data, update }: { data: State; update: Update }) {
               set({ ...profile, avatar: animal })
             }}
           >
-            <Portrait animal={animal} />
+            <Portrait animal={animal} frame={profile.frame} />
           </button>
         ))}
       </div>
@@ -103,8 +166,21 @@ export function Profile({ data, update }: { data: State; update: Update }) {
           onChange={(event) => set({ ...profile, title: event.target.value as typeof profile.title })}
         >
           {titles.map((title, i) => (
-            <option key={title} value={title} disabled={rank < [1, 2, 3, 5][i]}>
-              {title} · niveau {[1, 2, 3, 5][i]}
+            <option key={title} value={title} disabled={rank < titleLevels[i]}>
+              {title} · niveau {titleLevels[i]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Cadre d’avatar
+        <select
+          value={profile.frame ?? frames[0]}
+          onChange={(event) => set({ ...profile, frame: event.target.value as typeof profile.frame })}
+        >
+          {frames.map((name, i) => (
+            <option key={name} value={name} disabled={rank < i + 1}>
+              {name} · niveau {i + 1}
             </option>
           ))}
         </select>
@@ -120,7 +196,9 @@ export function Profile({ data, update }: { data: State; update: Update }) {
       <button className="primary" disabled={!profile.name.trim()}>
         Enregistrer mon profil
       </button>
-      {status && <small role="status">{status}</small>}
+      {status && (
+        <small role="status">{error ? "Profil non enregistré." : pending ? "Enregistrement…" : status}</small>
+      )}
     </form>
   )
 }
@@ -131,6 +209,7 @@ export function Quests({ data }: { data: State }) {
   return (
     <section className="panel quests">
       <h2>Mes quêtes</h2>
+      <LevelPath data={data} />
       <div className="row line">
         <ScrollText />
         <div className="grow">
@@ -143,7 +222,17 @@ export function Quests({ data }: { data: State }) {
                 : "Enregistrer une séance, même partielle"}
           </small>
         </div>
-        {done ? <CheckCircle2 aria-label="Accomplie" /> : days.size < 4 && <span>+75 XP</span>}
+        {done ? (
+          <CheckCircle2 aria-label="Accomplie" />
+        ) : (
+          days.size < 4 && (
+            <span>
+              +75 XP
+              <br />
+              +40 pièces
+            </span>
+          )
+        )}
       </div>
       <div className="row line">
         <CalendarDays />
@@ -152,6 +241,11 @@ export function Quests({ data }: { data: State }) {
           <small>3 jours actifs · bonus de 50 XP et 35 pièces</small>
         </div>
         {days.size >= 3 ? <CheckCircle2 aria-label="Accomplie" /> : <span>{days.size} / 3</span>}
+      </div>
+      <div className="quest-dots" aria-label={Math.min(days.size, 3) + " jours sur 3"}>
+        {[1, 2, 3].map((n) => (
+          <i key={n} className={days.size >= n ? "won" : ""} />
+        ))}
       </div>
       <small className="line">
         Les jours de repos ne te font rien perdre. Gains automatiques une fois par jour, jusqu’à 4 jours par

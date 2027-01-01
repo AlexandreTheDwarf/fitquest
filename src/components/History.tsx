@@ -26,6 +26,7 @@ export function OldRecord({ row: s }: { row: OldSession }) {
       <small>
         {dateLabel(s.date)} · {s.plan} {s.duration !== undefined && fmt(s.duration)} · +{s.xp} XP
       </small>
+      {s.cardioMinutes !== undefined && <small>Cardio · {fmt(Math.round(s.cardioMinutes * 60))}</small>}
       {s.cardioMinutes === undefined && (
         <small>
           {s.actualReps ? s.actualReps.join(" / ") + " rép." : s.sets + " × " + s.reps + " rép. prévues"}

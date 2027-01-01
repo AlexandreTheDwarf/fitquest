@@ -1,8 +1,10 @@
 import { type State, type Update, uid } from "../domain/model"
-import { level, redeem, activeDays } from "../domain/progress"
+import { redeem, milestones } from "../domain/progress"
+import { useState } from "react"
 import { dateLabel } from "./History"
 
 export function Shop({ data, update }: { data: State; update: Update }) {
+  const [purchase, show] = useState("")
   return (
     <>
       <h1>Boutique</h1>
@@ -10,26 +12,55 @@ export function Shop({ data, update }: { data: State; update: Update }) {
         <h2>{data.coins} pièces</h2>
         <p>Échange tes pièces contre des moments à organiser dans la vraie vie.</p>
       </div>
+      {purchase && (
+        <div role="status" className="note won-message">
+          ✦ {purchase} · Retrouve ce moment dans tes récompenses obtenues.
+        </div>
+      )}
       {!data.rewards.length && <p>Ajoute une récompense dans les réglages.</p>}
       <div className="plans">
-        {data.rewards.map((r, i) => (
-          <div className="panel stack" key={r.id}>
-            <h2>
-              {["🍿", "🥐", "🧸", "🎀", "🌷"][i % 5]} {r.name}
-            </h2>
-            <p>{r.description}</p>
-            <button
-              className="primary"
-              disabled={data.coins < r.cost}
-              onClick={() => {
-                if (confirm("Échanger " + r.cost + " pièces contre « " + r.name + " » ?"))
-                  update((s) => redeem(s, r.id, uid(), Date.now()))
-              }}
-            >
-              Échanger · {r.cost} pièces
-            </button>
-          </div>
-        ))}
+        {[...data.rewards]
+          .sort((a, b) => a.cost - b.cost)
+          .map((r, i) => (
+            <div className="panel stack" key={r.id}>
+              <h2>
+                {r.id === "cinema"
+                  ? "🍿"
+                  : r.id === "brunch"
+                    ? "🥐"
+                    : r.id === "selfcare"
+                      ? "🧸"
+                      : ["🎀", "🌷"][i % 2]}{" "}
+                {r.name}
+              </h2>
+              <p>{r.description}</p>
+              <div>
+                <div className="progress gold">
+                  <i style={{ width: Math.min((data.coins / r.cost) * 100, 100) + "%" }} />
+                </div>
+                <small>
+                  {data.coins >= r.cost
+                    ? "Disponible · " +
+                      (data.coins - r.cost).toLocaleString("fr-FR") +
+                      " pièces après échange"
+                    : "Encore " + (r.cost - data.coins).toLocaleString("fr-FR") + " pièces"}
+                </small>
+              </div>
+              <button
+                className="primary"
+                disabled={data.coins < r.cost}
+                onClick={() => {
+                  if (confirm("Échanger " + r.cost + " pièces contre « " + r.name + " » ?")) {
+                    const transaction = uid()
+                    update((s) => redeem(s, r.id, transaction, Date.now()))
+                    show(r.name)
+                  }
+                }}
+              >
+                Échanger · {r.cost} pièces
+              </button>
+            </div>
+          ))}
       </div>
       <section className="panel">
         <h2>Récompenses obtenues</h2>
@@ -47,41 +78,27 @@ export function Shop({ data, update }: { data: State; update: Update }) {
   )
 }
 export function Badges({ data }: { data: State }) {
-  const count = data.legacy.length + data.sessions.length
-  const badges = [
-    { name: "Premier pas", detail: "Enregistrer une première activité", unlocked: count >= 1, icon: "🌱" },
-    {
-      name: "Régularité",
-      detail: "Bouger sur 5 jours différents",
-      unlocked: activeDays(data.sessions).size + data.legacy.length >= 5,
-      icon: "🔥",
-    },
-    {
-      name: "Exploratrice",
-      detail: "Tester 3 exercices différents",
-      unlocked:
-        new Set([
-          ...data.sessions.flatMap((s) => s.items.map((a) => a.name)),
-          ...data.legacy.map((s) => s.exercise),
-        ]).size >= 3,
-      icon: "🧭",
-    },
-    { name: "Niveau 5", detail: "Atteindre le niveau 5", unlocked: level(data.totalXp) >= 5, icon: "👑" },
-  ]
+  const badges = milestones(data)
   return (
-    <>
-      <h2>Trophées</h2>
+    <section className="stack">
+      <h2>
+        Trophées · {badges.filter((b) => b.value >= b.goal).length}/{badges.length}
+      </h2>
       <div className="plans">
-        {badges.map((b) => (
-          <div className={"panel" + (b.unlocked ? " unlocked" : "")} key={b.name}>
-            <h2>
-              {b.icon} {b.name}
-            </h2>
-            <p>{b.detail}</p>
-            <small>{b.unlocked ? "✓ Débloqué" : "À débloquer"}</small>
-          </div>
-        ))}
+        {badges.map((b) => {
+          const unlocked = b.value >= b.goal
+          return (
+            <div className={"panel badge" + (unlocked ? " unlocked" : "")} key={b.name}>
+              <span aria-hidden="true">{b.icon}</span>
+              <div>
+                <h3>{b.name}</h3>
+                <p>{b.detail}</p>
+                <small>{unlocked ? "✓ Débloqué" : Math.min(b.goal, b.value) + " / " + b.goal}</small>
+              </div>
+            </div>
+          )
+        })}
       </div>
-    </>
+    </section>
   )
 }

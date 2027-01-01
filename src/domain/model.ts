@@ -230,6 +230,7 @@ const draft = z
       d.steps.every((s, i) => i < d.index || (!s.result && (i === d.index || !s.rows.some((r) => r.done)))),
   )
 export const avatars = ["renard", "chat", "loup", "panda"] as const
+export const frames = ["Améthyste", "Jade", "Aurore", "Soleil", "Constellation"] as const
 export const titles = ["Aventurière", "Exploratrice", "Gardienne", "Légende"] as const
 export const stateSchema = z
   .strictObject({
@@ -242,7 +243,13 @@ export const stateSchema = z
     rewards: z.array(rewardSchema).refine(unique),
     redeemed: z.array(redeemed).refine(unique),
     active: draft.nullable(),
-    profile: z.strictObject({ name, avatar: z.enum(avatars), title: z.enum(titles), motion: z.boolean() }),
+    profile: z.strictObject({
+      name,
+      avatar: z.enum(avatars),
+      title: z.enum(titles),
+      frame: z.enum(frames).optional(),
+      motion: z.boolean(),
+    }),
   })
   .refine((s) => {
     const ids = new Set(s.exercises.map((e) => e.id))

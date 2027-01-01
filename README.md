@@ -91,15 +91,27 @@ Le guide affiche le temps restant, les réglages actuels et la prochaine étape.
 
 ## Bilan et récompenses
 
-**Bilan** présente le calendrier local, le nombre de séances, le temps total et un bilan du lundi au dimanche. Sélectionne une date pour consulter le détail et la semaine correspondante. Les graphiques montrent jusqu’à six mesures renseignées, avec les valeurs numériques. La charge affichée est la dernière saisie, jamais une recommandation.
+**Bilan** présente le calendrier local, le nombre de séances, le temps total et les bilans du mois et de la semaine du lundi au dimanche. Sélectionne une date pour consulter le détail et la semaine correspondante. Les graphiques montrent jusqu’à six mesures renseignées, avec les valeurs numériques. La charge affichée est la dernière saisie, jamais une recommandation.
 
 Les anciennes versions consignaient des activités individuelles sans identifiant de séance. Elles restent consultables séparément. Leurs durées connues contribuent au temps total et leurs mesures explicites aux graphiques. Elles ne sont pas regroupées arbitrairement en séances. Seules les répétitions réelles connues sont comptées. Le tout premier format utilisait un seul solde et des identifiants d’achats sans date. La migration reprend ce solde pour les XP et les pièces et signale les anciens achats.
 
 - Un niveau correspond à 250 XP. Le niveau de départ est 1.
 - La première séance enregistrée du jour rapporte 75 XP et 40 pièces, dans la limite de quatre jours récompensés par semaine. Le troisième jour actif de la semaine apporte un bonus de 50 XP et 35 pièces.
 - Une séance partielle donne les mêmes gains. Les charges, l’intensité, la durée et les séries supplémentaires n’augmentent pas les gains. Le repos ne fait perdre aucun acquis.
-- Dans **Trophées**, personnalise le pseudo, l’avatar, le titre et les animations. Les titres se débloquent aux niveaux 1, 2, 3 et 5.
+- Dans **Trophées**, personnalise le pseudo, l’avatar, le titre et les animations. Les titres se débloquent aux niveaux 1, 2, 3 et 5. Cinq cadres d’avatar se débloquent du niveau 1 au niveau 5. Le profil et la fin de séance annoncent le prochain déblocage. Les jours distincts comptent pour la régularité, y compris les activités anciennes datées.
 - Les échanges en **Boutique** dépensent uniquement les pièces et sont conservés dans l’historique. Les récompenses sont à organiser dans la vie réelle.
+
+### Combien de temps pour une récompense ?
+
+Les gains et tarifs de départ restent inchangés. Pour trois jours récompensés par semaine, le total est de 275 XP et 155 pièces. Pour quatre jours, il est de 350 XP et 195 pièces. Le tableau suppose un départ à zéro, une séance par jour actif et aucun achat intermédiaire. Chaque ligne représente un objectif indépendant.
+
+| Récompense | Prix | 3 jours par semaine | 4 jours par semaine |
+| --- | ---: | --- | --- |
+| Pause cocooning | 450 pièces | 9 séances, semaine 3 | 10 séances, semaine 3 |
+| Brunch plaisir | 700 pièces | 14 séances, semaine 5 | 15 séances, semaine 4 |
+| Soirée cinéma | 1 000 pièces | 20 séances, semaine 7 | 21 séances, semaine 6 |
+
+Le bonus du troisième jour explique que la première récompense puisse demander moins de séances à trois jours par semaine. Ce rythme donne accès à un premier cadeau lors de la troisième semaine sans dépendre de la séance facultative. La boutique indique le montant restant. Les prix et récompenses se modifient dans les réglages. Les anciens soldes et les achats sont conservés.
 
 ## Configuration et visuels
 
@@ -148,10 +160,10 @@ Le moteur WebKit de Playwright permet de tester le rendu et le fonctionnement ho
 | `src/domain/workout.ts`, `progress.ts`, `stats.ts` | Séances, récompenses et statistiques |
 | `src/services/storage.ts`, `useStorage.ts`, `backup.ts`, `catalogUpgrade.ts` | Migration, transactions IndexedDB, import et export |
 | `scripts/cache.mjs`, `scripts/sw.js`, `src/services/useOffline.ts` | Cache de production versionné et activation des mises à jour |
-| `tests/core.test.ts`, `tests/programs.test.ts`, `tests/walk.test.ts`, `tests/persistence.test.ts`, `tests/mobile.spec.ts`, `tests/quality.spec.ts` | Tests Vitest avec IndexedDB simulée et essais navigateur Playwright |
+| `tests/core.test.ts`, `tests/programs.test.ts`, `tests/walk.test.ts`, `tests/persistence.test.ts`, `tests/progress.test.ts`, `tests/mobile.spec.ts`, `tests/quality.spec.ts` | Tests Vitest avec IndexedDB simulée et essais navigateur Playwright |
 
 ## Publication après validation
 
-La branche de travail est `feat/fitquest-v1`. Une fois les tests et la revue validés, fusionner dans `main`. Le workflow GitHub Pages publie `dist/` sur un push vers `main`, uniquement après réussite du build et des tests unitaires et mobiles Chromium/WebKit. Le lancement manuel sur une branche de développement ne publie pas la production. Voir la [checklist de livraison V1](docs/ROADMAP.md). Garder la base Vite `/fitquest/` et la même origine. Construire avec `npm run build` pour générer aussi `dist/sw.js`. Son cache contient tous les fichiers du build et change de nom lorsque leur contenu change. L’activation supprime uniquement les anciens caches de l’application et ne touche pas à IndexedDB.
+La branche de travail est `feat/fitquest-v1`. Une fois les tests et la revue validés, fusionner dans `main`. Le workflow GitHub Pages publie `dist/` sur un push vers `main`, uniquement après réussite du build et des tests unitaires et mobiles Chromium/WebKit. Le lancement manuel sur une branche de développement ne publie pas la production. Voir les [contrôles avant publication](docs/RELEASE_CHECKLIST.md). Garder la base Vite `/fitquest/` et la même origine. Construire avec `npm run build` pour générer aussi `dist/sw.js`. Son cache contient tous les fichiers du build et change de nom lorsque leur contenu change. L’activation supprime uniquement les anciens caches de l’application et ne touche pas à IndexedDB.
 
 Avant publication, compléter les essais sur appareils physiques Android et iOS, notamment l’installation, la reprise après verrouillage, la réouverture en mode avion et l’import depuis le sélecteur de fichiers.

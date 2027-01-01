@@ -1,40 +1,33 @@
-# FitQuest — Feuille de route de livraison 1.0
+# FitQuest 1.0 — feuille de route
 
-Objectif : une application sportive utilisable seule en salle, installable et hors ligne, sans compte ni frais récurrents. Date cible : lundi 4 janvier 2027. La branche candidate reste distincte de main jusqu'à validation. Les fonctionnalités ci-dessous sont considérées livrées uniquement lorsque les critères correspondants sont vérifiés.
+**Candidate en revue** le 1er janvier 2027, pour la cible du lundi 4 janvier 2027. La [PR nº 1](https://github.com/AlexandreTheDwarf/fitquest/pull/1) reste sur `feat/fitquest-v1`. La publication dépend de la validation du propriétaire et des contrôles sur téléphone.
 
-## P0 — Bloquants de livraison
+## P0 — Séances, sauvegardes et accès hors ligne
 
-- [x] Quatre programmes guidés, tapis par défaut, alternatives, séances partielles, suivi des séries et du cardio.
-- [x] Catalogue local de 20 fiches avec dessins et possibilité d'ajouter des photos privées.
-- [x] Reprise de séance, timers basés sur le temps réel, IndexedDB, migration et import/export avec copie de secours.
-- [x] RPG, boutique, bilan et administration locale.
-- [x] CI reproductible : npm ci, build, Vitest, Playwright Chromium et WebKit aux deux tailles mobiles.
-- [ ] Dernier commit : tous les tests verts (y compris recherche, choix réinitialisés et reprise après pause sauvegardée).
-- [ ] Valider la reconnaissance des machines par l'utilisatrice. Remplacer les dessins insuffisants par des photos autorisées et stockées localement. Les dessins ne constituent pas une démonstration médicale.
-- [ ] Vérifier les réglages et exercices avec un professionnel de santé en cas de douleur au dos ; aucune charge ni durée imposée.
-- [ ] Test physique sur le téléphone utilisé : installation, navigation tactile, verrouillage, retour au premier plan, pause sauvegardée, fermeture et réouverture en mode avion.
-- [ ] Export de la version actuelle, contrôle de migration (XP, pièces, historique, récompenses), export du nouveau format et restauration de secours.
-- [ ] Revue et validation de la PR ; fusion autorisée seulement après contrôle des points ci-dessus.
+- [x] Quatre programmes, variantes de presse dans l’ordre choisi, tapis par défaut, marche libre ou par paliers, vélo, réglages facultatifs et séances partielles.
+- [x] 20 fiches de départ avec visuels visibles sans ouverture, recherche en français, en anglais ou par zone, réglages, précautions, alternatives, performances. Cinq photos vérifiées et [créditées](CREDITS.md). Les anciennes fiches et les ajouts personnels peuvent augmenter ce nombre.
+- [x] Série à une main, charge libre, étape suivante, repos, pause confirmée et reprise. Alertes visuelles, notifications du tapis et vibration de repos selon les capacités de l’appareil.
+- [x] Migration locale et sauvegardes de schémas 1 à 4, rejet d’entrées invalides, copie de secours, photos, test d’écriture bloquée ou en échec, conflit entre onglets et avertissement de fermeture.
+- [x] Installation guidée, cache vérifiable et réparable, reprise après mise à jour et séance sans réseau. Les 25 fichiers préchargés représentent environ 1,68 Mo avant compression, données personnelles exclues.
+- [x] Transition en local depuis le build de `main` au commit `784de90`, dans Chromium et WebKit. Vérification avec un profil fictif de la conservation de la clé d’origine, des soldes, des achats, des activités et d’un exercice personnalisé, puis export hors ligne.
+- [x] Contrôles locaux de la candidate avec npm ci, TypeScript, build Vite, 37 tests unitaires, 38 tests Chromium et 38 tests WebKit. Essais mobiles à 320 × 640, 360 × 800, 390 × 844 et 430 × 932. Vue large à 1366 × 900. Aucun changement de dépendance majeure. Deux avertissements Rollup concernent les commentaires de Zod.
+- [x] Contrôle de l’enchaînement des workflows. Le build Pages dépend de la validation avec les deux moteurs, puis le déploiement dépend du build. Voir les [contrôles avant publication](RELEASE_CHECKLIST.md).
 
-## P1 — Finitions avant 1.0 si le temps le permet
+## P1 — Progression, historique et réglages
 
-- [ ] Clarifier le parcours d'installation et l'état de sauvegarde sur petit écran.
-- [ ] Revoir les écrans en conditions de salle : accès rapide aux séries, repos, étape suivante, historique.
-- [ ] Vérifier les états vides, les messages d'erreur, les contrastes et la navigation clavier.
-- [ ] Vérifier le rythme des récompenses et la lisibilité des graphiques avec des données fictives.
-- [ ] Vérifier la taille du cache, les crédits et l'absence de requêtes externes nécessaires à une séance.
-- [ ] Documenter les limites du stockage local et la récupération.
+- [x] Avatar, cinq cadres, titres, six trophées, retour de fin de séance et prochains déblocages. Animations désactivables. [Simulation des prix](../README.md#combien-de-temps-pour-une-récompense) à trois et quatre jours par semaine.
+- [x] Calendrier, bilans semaine et mois, mesures cardio, séries et répétitions, anciennes activités distinctes. Contrôle avec neuf séances fictives, données manquantes et anciennes activités.
+- [x] Administration mobile et locale, filtres, réorganisation, ajouts, modifications et suppressions avec confirmation. Vérification des achats, photos, coûts et historiques.
+- [x] Relecture des écrans principaux, contrôle des débordements horizontaux dans les parcours testés, navigation au clavier et réduction des animations. [Guide utilisateur](GUIDE.md) et procédure de récupération.
 
-## P2 — Après 1.0
+## Restent à valider avant publication
 
-Animations supplémentaires, nouveaux programmes validés, photos supplémentaires, personnalisation RPG plus poussée. Pas de synchronisation distante ni de service payant dans cette version.
+- [ ] Vérifier les trois résultats GitHub Actions du SHA finalement retenu et la revue de la PR. Refaire le contrôle après toute modification.
+- [ ] Faire reconnaître les machines à l’utilisatrice en salle et vérifier les consignes avec du personnel qualifié. En cas de douleur au dos, obtenir un avis professionnel avant de pratiquer.
+- [ ] Tester sur téléphone réel l’installation, la saisie, le verrouillage, les alertes, la pause, la fermeture et la reprise en mode avion. Vérifier les comportements Android et iOS, les lecteurs d’écran et le sélecteur de fichiers.
+- [ ] Sauvegarder la version en usage sur le téléphone. Contrôler après mise à jour la migration des données personnelles et la conservation des deux exports en lieu sûr.
+- [ ] Obtenir l’accord explicite avant fusion et publication. Après publication autorisée, vérifier la PWA sur sa véritable origine avant de marquer la version 1.0.0.
 
-## Publication
+## P2 — Suite possible
 
-1. Vérifier la PR et ses tests sur le SHA exact à fusionner.
-2. Exporter la sauvegarde existante avant changement de version.
-3. Fusionner seulement avec accord explicite. Le déploiement doit attendre la réussite des tests.
-4. Contrôler le déploiement, ouvrir la PWA sur le même appareil, vérifier la migration, exporter et tester hors ligne.
-5. Marquer la version 1.0.0 seulement après ces vérifications.
-
-En cas d'échec de migration, ne pas effacer le stockage : utiliser l'écran de récupération et le fichier exporté. Un retour à l'ancien code n'est pas une procédure de rétro-migration IndexedDB ; conserver les deux formats de sauvegarde.
+Compléter les photos selon les machines réellement utilisées, ajouter des programmes validés et de nouvelles options cosmétiques. Conserver le fonctionnement local et gratuit.
