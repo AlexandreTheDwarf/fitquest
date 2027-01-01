@@ -419,6 +419,7 @@ test("tapis guidé, modifications, alerte, pause et reprise hors ligne", async (
       return (await reg.getNotifications({ tag: "fitquest-walk" })).map((n) => n.body)
     })
   if (chromium) {
+    expect(await page.evaluate(() => Notification.permission)).toBe("granted")
     await expect.poll(notifications).toEqual([])
     await button(page, "Activer les notifications").click()
     await expect(button(page, "Couper les notifications")).toBeVisible()

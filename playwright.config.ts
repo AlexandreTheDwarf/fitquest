@@ -10,6 +10,8 @@ export default defineConfig({
   use: {
     baseURL,
     browserName: webkit ? "webkit" : "chromium",
+    // Le navigateur complet en mode sans fenêtre fournit les notifications persistantes du service worker.
+    channel: webkit || process.env.CHROMIUM_PATH ? undefined : "chromium",
     launchOptions: { executablePath: webkit ? process.env.WEBKIT_PATH : process.env.CHROMIUM_PATH },
     isMobile: true,
     hasTouch: true,

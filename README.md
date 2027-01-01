@@ -141,6 +141,8 @@ npx playwright install chromium
 npm run test:mobile
 ```
 
+Playwright lance le navigateur Chromium complet en mode sans fenêtre (canal `chromium`). Le test du tapis vérifie l’autorisation puis le contenu réel de la notification enregistrée par le service worker. Installer le navigateur complet, même sur une machine sans écran.
+
 Sur une machine avec Chromium installé, on peut utiliser `CHROMIUM_PATH=/usr/bin/chromium npm run test:mobile`. Les parcours principaux sont exécutés à 360 × 800 et 390 × 844. La suite complémentaire teste une séance sans connexion à 320 × 640, 360 × 800, 390 × 844 et 430 × 932. La suite vérifie aussi la vue large, l'installation simulée, la réparation du cache, une écriture en cours à la fermeture, les erreurs de stockage et les conflits entre onglets. Chaque test dispose de son propre contexte de stockage. Les captures sont dans `test-results/` et restent hors du dépôt.
 
 Pour refaire ces parcours avec WebKit sous Linux ou macOS, installer le moteur Playwright et ses dépendances, puis sélectionner WebKit à l’exécution.
