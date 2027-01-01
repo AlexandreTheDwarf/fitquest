@@ -221,6 +221,7 @@ const draft = z
     since: count.nullable(),
     restUntil: count.nullable(),
     autoRest: z.boolean(),
+    vibrate: z.boolean().optional(),
   })
   .refine(
     (d) =>

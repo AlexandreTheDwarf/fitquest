@@ -26,7 +26,8 @@ function Stack({ x }: { x: number }) {
   return (
     <g transform={`translate(${x} 0)`}>
       <rect x="-11" y="13" width="22" height="106" rx="8" fill="#302b53" stroke={frame} strokeWidth="4" />
-      <Beam d="M0 20V111" w={2} />
+      <Beam d="M-5 24V110M5 24V110" w={2} />
+      <Beam d="M0 24V90" w={2} color={shoe} />
       {Array.from({ length: 8 }, (_, i) => (
         <Beam key={i} d={`M-7 ${73 + i * 5}h14`} w={4} color={i === 3 ? skin : pad} />
       ))}
@@ -38,6 +39,8 @@ function Seat() {
   return (
     <>
       <Beam d="M49 120H128M87 119V80L65 74 53 33" />
+      <Beam d="M74 81H107M87 88V98" w={9} color="#67529a" />
+      <circle cx="87" cy="93" r="3" fill={skin} />
       <Beam d="M59 37L67 65M72 76H109" color={pad} w={11} />
     </>
   )
@@ -100,6 +103,7 @@ function Drawing({ art }: { art: Exercise["art"] }) {
       return (
         <>
           <Stack x={181} />
+          <Beam d="M75 64 48 52l5 11M48 52l12 -3" w={4} color={leg} />
           <Beam d="M151 120H204M181 109L45 80" w={3} />
           <circle cx="170" cy="108" r="6" fill={pad} />
           <Beam d="M94 65L107 115M94 65L42 78" color={leg} w={11} />
@@ -128,6 +132,7 @@ function Drawing({ art }: { art: Exercise["art"] }) {
     case "leg-press":
       return (
         <>
+          <Beam d="M98 37 124 17l-13 -1M124 17l-2 12" w={4} color={leg} />
           <Beam d="M29 119H201M36 119L177 15M62 119L196 20M67 119L35 65" />
           <Beam d="M29 64L59 102 81 99M135 25L171 78" color={pad} w={11} />
           <Beam d="M72 91L43 66" color={shirt} w={16} />
@@ -172,6 +177,7 @@ function Drawing({ art }: { art: Exercise["art"] }) {
           <Seat />
           <Beam d="M32 120H176M41 23L58 9H153L139 52H122" />
           <Seated arms="M74 39L97 53 123 43" />
+          <Beam d="M133 41h30m-8 -8 8 8 -8 8" w={4} color={leg} />
           <Beam d="M123 36V53" color={pad} w={8} />
         </>
       )
@@ -182,6 +188,7 @@ function Drawing({ art }: { art: Exercise["art"] }) {
           <Beam d="M35 120H190M69 120V85M156 120L172 78M186 61L121 57" w={5} />
           <Beam d="M48 78H103" color={pad} w={11} />
           <Seated legs="M78 67L124 71 158 97" feet="M157 99L163 84" arms="M74 39L90 58 118 57" />
+          <Beam d="M148 42h-30m8 -8 -8 8 8 8" w={4} color={leg} />
           <Beam d="M120 48V66" color={pad} w={7} />
         </>
       )
@@ -196,6 +203,7 @@ function Drawing({ art }: { art: Exercise["art"] }) {
           <Beam d="M100 67V47" color={shirt} w={19} />
           <Head x={100} y={34} />
           <Beam d="M93 47L74 49 68 30M107 47L126 49 132 30" color={skin} />
+          <Beam d="M44 21v29m-8 -8 8 8 8 -8" w={4} color={leg} />
           <Beam d="M69 67H131" color={pad} w={9} />
           <Beam d="M70 115H79M121 115H130" color={shoe} />
         </>
@@ -227,6 +235,7 @@ function Drawing({ art }: { art: Exercise["art"] }) {
         <>
           <Stack x={174} />
           <Beam d="M174 21L125 12 118 68" w={3} />
+          <Beam d="M149 63v30m-8 -8 8 8 8 -8" w={4} color={leg} />
           <Beam d="M119 67L104 81M119 67L132 81" w={6} color={pad} />
           <Beam d="M86 66L77 114M88 66L103 114" color={leg} w={10} />
           <Beam d="M77 116h12M103 116h13" color={shoe} w={7} />

@@ -1082,3 +1082,244 @@ details[open] > .exercise-summary .exercise-chevron {
   margin: 0;
   padding: 4px 0 0;
 }
+.machine-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 8px;
+}
+.machine-tools:empty {
+  display: none;
+}
+.photo-open {
+  font-size: 0.875rem;
+  flex-shrink: 0;
+  gap: 5px;
+  padding: 4px 8px 4px 4px;
+}
+.photo-open img {
+  width: 38px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+dialog {
+  width: min(95vw, 520px);
+  border: 1px solid #625786;
+  border-radius: 20px;
+  padding: 14px;
+  color: inherit;
+  background: var(--panel);
+}
+dialog img {
+  width: 100%;
+  max-height: 62vh;
+  object-fit: contain;
+  border-radius: 14px;
+}
+dialog::backdrop {
+  background: #080518d9;
+}
+a {
+  color: #d7c6ff;
+}
+.machine .load,
+.saved {
+  color: #93ebd7;
+  font-weight: 650;
+}
+.unsaved {
+  color: #ffc7c7;
+}
+.machine .safety {
+  color: #ffe0b7;
+}
+.tracking,
+.tracking .stack {
+  gap: 10px;
+}
+.tracking .panel {
+  padding: 13px;
+}
+.tracking .machine .visual {
+  height: clamp(112px, 17vh, 164px);
+  margin-bottom: 5px;
+}
+.tracking .machine details {
+  padding: 0;
+  margin: 6px 0 0;
+  border-bottom: 1px solid var(--line);
+}
+.tracking .machine details[open] {
+  padding-bottom: 10px;
+}
+.tracking h1 {
+  font-size: clamp(1.25rem, 5.5vw, 1.65rem);
+}
+.tracking .step-title small {
+  margin-top: 0;
+  font-size: 0.81rem;
+}
+.clock .progress {
+  height: 4px;
+  margin-top: 6px;
+}
+.clock .rest-done {
+  font-size: 0.94rem;
+  color: #97f4d0;
+  flex-basis: 3em;
+  text-align: center;
+}
+.clock .row > div:first-child small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tracking .set-row input {
+  font-size: 1rem;
+}
+.tracking .set-row button:not(.checked) {
+  background: #5837a0;
+  border-color: #9468ec;
+  color: white;
+}
+.tracking .set-row:first-child {
+  padding: 0;
+}
+.tracking .set-row button,
+.tracking .set-row input {
+  min-height: 48px;
+}
+.tracking .inline {
+  min-height: 44px;
+}
+@media (max-width: 380px) {
+  .tracking .clock {
+    padding: 8px 10px;
+  }
+  .tracking .clock .row {
+    gap: 6px;
+  }
+  .tracking .clock button {
+    padding: 8px;
+    gap: 4px;
+  }
+  .clock strong {
+    font-size: 1.28rem;
+  }
+  .tracking .clock .row > div:first-child small {
+    white-space: normal;
+  }
+  .tracking .panel {
+    padding: 11px;
+  }
+}
+@media (max-height: 710px) and (max-width: 559px) {
+  main {
+    padding: calc(6px + env(safe-area-inset-top)) 10px 0;
+  }
+  .topbar {
+    margin-bottom: 6px;
+  }
+  .preview,
+  .press-choice {
+    gap: 8px;
+  }
+  .preview .press-choice button {
+    grid-template-rows: 49px auto auto;
+    padding: 4px;
+    gap: 0;
+  }
+  .press-choice button > svg {
+    height: 49px;
+    width: 65px;
+  }
+  .preview .press-choice {
+    padding: 10px;
+  }
+  .preview .press-choice .grid2 {
+    gap: 6px;
+  }
+  .preview h1 {
+    font-size: 1.25rem;
+  }
+  .preview p {
+    font-size: 0.85rem;
+    line-height: 1.35;
+  }
+  .tracking,
+  .tracking .stack {
+    gap: 6px;
+  }
+  .tracking .machine .visual {
+    height: 100px;
+  }
+}
+main:has(.tracking) .topbar {
+  margin-bottom: 7px;
+}
+.tracking .step-title {
+  display: block;
+}
+.tracking .step-title small {
+  display: inline;
+}
+.tracking .step-title small + small::before {
+  content: " · ";
+}
+.tracking .machine-tools .load {
+  margin-top: 0;
+}
+.tracking .machine-tools .photo-open {
+  min-height: 44px;
+  padding-block: 2px;
+}
+.tracking .machine-tools .photo-open img {
+  height: 36px;
+}
+@media (max-width: 559px) {
+  .tracking .machine details {
+    margin-top: 3px;
+  }
+  .tracking,
+  .tracking .stack {
+    gap: 7px;
+  }
+  .tracking .machine .visual {
+    margin-bottom: 3px;
+  }
+}
+@media (max-height: 710px) and (max-width: 559px) {
+  main:has(.tracking) {
+    display: flex;
+    flex-direction: column;
+  }
+  main:has(.tracking) .topbar {
+    order: 1;
+    margin-top: 12px;
+  }
+  main:has(.tracking) footer {
+    order: 2;
+  }
+  .tracking .machine details > summary {
+    padding: 7px 0;
+    min-height: 44px;
+  }
+  .tracking .clock {
+    padding-block: 5px;
+  }
+  .tracking .eyebrow {
+    font-size: 0.67rem;
+  }
+  .tracking .set-row {
+    padding: 2px 0;
+  }
+  .tracking,
+  .tracking .stack {
+    gap: 5px;
+  }
+  .tracking .machine-tools {
+    margin-top: 3px;
+  }
+}

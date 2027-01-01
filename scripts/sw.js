@@ -12,7 +12,19 @@ self.addEventListener("install", (event) => {
       ),
   )
 })
+// Vérifier les fichiers de cette version uniquement. Une éventuelle réparation
+// passe par une nouvelle installation atomique, jamais un mélange de versions.
+async function checkCache(port) {
+  try {
+    const cache = await caches.open(CACHE)
+    const entries = new Set((await cache.keys()).map((req) => req.url))
+    port.postMessage(FILES.every((path) => entries.has(new URL(path, base).href)))
+  } catch {
+    port.postMessage(false)
+  }
+}
 self.addEventListener("message", (event) => {
+  if (event.data === "CHECK_CACHE" && event.ports[0]) event.waitUntil(checkCache(event.ports[0]))
   if (event.data === "INSTALL_UPDATE") event.waitUntil(self.skipWaiting())
 })
 self.addEventListener("activate", (event) => {

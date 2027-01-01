@@ -14,6 +14,7 @@ import {
 } from "lucide-react"
 import { useStorage } from "./services/useStorage"
 import { WalkAlerts } from "./components/WalkGuide"
+import { InstallPanel, useInstallation } from "./components/InstallPanel"
 import { useOffline } from "./services/useOffline"
 import { Export, Recovery, Backups } from "./components/Backups"
 import { PlanCards, Workout } from "./components/Workout"
@@ -36,7 +37,8 @@ const nav = [
 const top = () => window.scrollTo(0, 0)
 export default function App() {
   const { data, update, error, pending, restore, rescue, retry } = useStorage()
-  const { message, waiting, install } = useOffline()
+  const { message, waiting, install, verify, repair } = useOffline()
+  const installation = useInstallation()
   const [restoreId, setRestoreId] = useState(0)
   const [tab, setTab] = useState("home")
   const [selected, setSelected] = useState<Plan | null>(null)
@@ -133,7 +135,7 @@ export default function App() {
           )}
           {waiting && (
             <button disabled={pending || !!error} onClick={install}>
-              Mise à jour prête · Actualiser
+              Mise à jour prête · Actualiser{data.active ? " et reprendre la séance" : ""}
             </button>
           )}
           {data.active?.steps[data.active.index].exercise.walk?.guided && (
@@ -192,6 +194,11 @@ export default function App() {
                 </div>
                 <Quests data={data} />
               </div>
+              {!installation.standalone && (
+                <button onClick={() => go("admin")} className="link">
+                  Installation et mode hors ligne <ArrowRight />
+                </button>
+              )}
             </>
           )}
           {tab === "workout" &&
@@ -204,18 +211,20 @@ export default function App() {
                 {level(data.totalXp - result.xp) < rank && (
                   <h2 className="celebrate">✦ Niveau {rank} atteint !</h2>
                 )}
+                <small className={error ? "unsaved" : "saved"} role="status">
+                  {error
+                    ? "Séance non sauvegardée. Exporte une copie avant de fermer."
+                    : pending
+                      ? "Enregistrement de la séance…"
+                      : "✓ Séance enregistrée sur cet appareil"}
+                </small>
                 <Results session={result} />
                 {result.xp > 0 && (
                   <p>
                     Quête quotidienne accomplie !{result.xp === 125 ? " Bonus de régularité inclus." : ""}
                   </p>
                 )}
-                {!result.xp && (
-                  <p>
-                    Ta progression est enregistrée. Les gains sont limités à une fois par jour et quatre jours
-                    par semaine.
-                  </p>
-                )}
+                {!result.xp && <p>Les gains sont limités à une fois par jour et quatre jours par semaine.</p>}
                 <button className="primary" onClick={() => go("history")}>
                   Voir mon bilan
                 </button>
@@ -252,6 +261,12 @@ export default function App() {
               <h1>Réglages</h1>
               <p>Administration locale de cet appareil, sans compte ni mot de passe.</p>
               <div className="narrow stack">
+                <InstallPanel
+                  {...installation}
+                  message={message}
+                  verify={() => void verify(true)}
+                  repair={() => void repair()}
+                />
                 <Backups
                   data={data}
                   rescue={rescue}

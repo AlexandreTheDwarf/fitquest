@@ -7,12 +7,17 @@ export type Snapshot = { data: State; revision: number }
 export class Conflict extends Error {}
 export function openDB() {
   return new Promise<IDBDatabase>((resolve, reject) => {
+    let blocked = false
     const req = indexedDB.open("fitquest", 1)
     req.onupgradeneeded = () => req.result.createObjectStore("snapshots")
-    req.onblocked = () => reject(new Error("Ferme les autres onglets FitQuest."))
+    req.onblocked = () => {
+      blocked = true
+      reject(new DOMException("Ferme les autres onglets FitQuest.", "BlockedError"))
+    }
     req.onerror = () => reject(req.error)
     req.onsuccess = () => {
       const db = req.result
+      if (blocked) return db.close()
       db.onversionchange = () => db.close()
       resolve(db)
     }
@@ -36,10 +41,12 @@ export function write(db: IDBDatabase, data: State, revision: number, restore = 
     const tx = db.transaction("snapshots", "readwrite")
     const store = tx.objectStore("snapshots")
     const current = store.get("current")
-    tx.onabort = () => reject(tx.error ?? new Conflict())
+    let stale = false
+    tx.onabort = () => reject(stale ? new Conflict() : (tx.error ?? new Error("Écriture interrompue")))
     tx.oncomplete = () => resolve(revision + 1)
     current.onsuccess = () => {
       if ((current.result?.revision ?? 0) !== revision) {
+        stale = true
         tx.abort()
         return
       }
@@ -56,15 +63,19 @@ export async function load(
   if (current) return current
   const raw = source()
   const data = raw === null ? initial : parseBackup(raw)
+  let created = true
   try {
     await write(db, data, 0)
   } catch (error) {
     if (!(error instanceof Conflict)) throw error
+    created = false
   }
   const verified = await read(db)
   if (
     !verified ||
-    (verified.revision === 1 && JSON.stringify(stateSchema.parse(data)) !== JSON.stringify(verified.data))
+    (created &&
+      verified.revision === 1 &&
+      JSON.stringify(stateSchema.parse(data)) !== JSON.stringify(verified.data))
   )
     throw new Error("Migration non vérifiée")
   // Garder le localStorage intact, même après relecture.

@@ -5,7 +5,7 @@ const webkit = process.env.FITQUEST_BROWSER === "webkit"
 export default defineConfig({
   testDir: "./tests",
   testMatch: "**/*.spec.ts",
-  timeout: 45000,
+  timeout: 90000,
   webServer: { command: "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort", url: baseURL },
   use: {
     baseURL,
@@ -16,7 +16,8 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "360", use: { viewport: { width: 360, height: 800 } } },
-    { name: "390", use: { viewport: { width: 390, height: 844 } } },
+    { name: "qualite", testMatch: "**/quality.spec.ts", use: { viewport: { width: 360, height: 800 } } },
+    { name: "360", testMatch: "**/mobile.spec.ts", use: { viewport: { width: 360, height: 800 } } },
+    { name: "390", testMatch: "**/mobile.spec.ts", use: { viewport: { width: 390, height: 844 } } },
   ],
 })

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react"
 import { Check, Play, Pause, SkipForward, Plus, Minus, Timer, ArrowRight } from "lucide-react"
 import { type State, type Update, type Draft, type Step, validRow } from "../domain/model"
 import {
@@ -20,9 +21,17 @@ import { WalkGuide } from "./WalkGuide"
 import { skipStage } from "../domain/walk"
 import { CardioGuide } from "./ProgramGuide"
 
-type Props = { draft: Draft; data: State; update: Update; complete: (id: string) => void; pending: boolean; storageError: string }
+type Props = {
+  draft: Draft
+  data: State
+  update: Update
+  complete: (id: string) => void
+  pending: boolean
+  storageError: string
+}
 export function Tracker({ draft: d, data, update, complete, pending, storageError }: Props) {
-  const now = useClock()
+  useClock()
+  const now = Date.now()
   const step = d.steps[d.index],
     e = step.exercise,
     paused = d.since === null
@@ -31,6 +40,14 @@ export function Tracker({ draft: d, data, update, complete, pending, storageErro
   const last = d.index === d.steps.length - 1,
     rest = remaining(d, now)
   const done = step.rows.filter((r) => r.done).length
+  const previousRest = useRef(rest)
+  const canVibrate = typeof navigator.vibrate === "function"
+  const restEnded = d.restUntil !== null && rest === 0
+  useEffect(() => {
+    if (previousRest.current && restEnded && !paused && d.vibrate && canVibrate && !document.hidden)
+      navigator.vibrate([120, 80, 120])
+    previousRest.current = rest
+  }, [rest, restEnded, paused, d.vibrate, canVibrate])
   const liveMs = elapsed(d, now) + step.ms
   const valid = !!cardioResult(step, liveMs)
   function change(fn: (v: Draft) => Draft) {
@@ -63,33 +80,49 @@ export function Tracker({ draft: d, data, update, complete, pending, storageErro
     window.scrollTo(0, 0)
   }
   return (
-    <div className="stack narrow">
-      <div className="clock row">
-        <div className="grow">
-          <small>
-            {d.name} · {d.index + 1}/{d.steps.length}
-          </small>
-          <strong>{fmt(seconds(d, now))}</strong>
-        </div>
-        {rest > 0 && (
-          <div className="rest">
-            <small>Repos</small>
-            <b>{fmt(rest)}</b>
+    <div className="stack narrow tracking">
+      <div className="clock">
+        <div className="row">
+          <div className="grow">
+            <small>
+              {d.name} · {d.index + 1}/{d.steps.length}
+            </small>
+            <strong>{fmt(seconds(d, now))}</strong>
           </div>
-        )}
-        <button onClick={() => change((v) => pause(v, Date.now()))}>
-          {paused ? (
-            <>
-              <Play />
-              Reprendre
-            </>
-          ) : (
-            <>
-              <Pause />
-              Pause
-            </>
+          {rest > 0 && (
+            <div className="rest">
+              <small>Repos</small>
+              <b>{fmt(rest)}</b>
+            </div>
           )}
-        </button>
+          {restEnded && !paused && (
+            <strong role="status" className="rest-done">
+              Repos fini
+            </strong>
+          )}
+          <button onClick={() => change((v) => pause(v, Date.now()))}>
+            {paused ? (
+              <>
+                <Play />
+                Reprendre
+              </>
+            ) : (
+              <>
+                <Pause />
+                Pause
+              </>
+            )}
+          </button>
+        </div>
+        <div
+          className="progress"
+          role="progressbar"
+          aria-label="Étape en cours"
+          aria-valuenow={d.index + 1}
+          aria-valuemax={d.steps.length}
+        >
+          <i style={{ width: (100 * (d.index + 1)) / d.steps.length + "%" }} />
+        </div>
       </div>
       {paused && (
         <p className="note" role="status">
@@ -101,6 +134,14 @@ export function Tracker({ draft: d, data, update, complete, pending, storageErro
         </p>
       )}
       <section key={d.index} className="panel stack">
+        <div className="row wrap step-title">
+          <small className="grow">
+            {last ? "Dernière étape" : "Ensuite · " + d.steps[d.index + 1].exercise.name}
+          </small>
+          <small className={storageError ? "unsaved" : "saved"}>
+            {storageError ? "Non enregistré" : pending ? "Enregistrement…" : "✓ Enregistré"}
+          </small>
+        </div>
         <div>
           <span className="eyebrow">
             {number > 0 && placements.length > 1 && `Placement ${number}/${placements.length} · `}
@@ -273,6 +314,16 @@ export function Tracker({ draft: d, data, update, complete, pending, storageErro
                   </div>
                 ))}
               </div>
+              {done > 0 && (
+                <button className="primary full" onClick={() => next()}>
+                  {last
+                    ? "Terminer la séance"
+                    : number > 0 && pressStep(d.steps[d.index + 1].exercise)
+                      ? "Placement suivant"
+                      : "Exercice suivant"}
+                  <ArrowRight />
+                </button>
+              )}
               <div className="row wrap">
                 <label className="grow inline">
                   <input
@@ -300,6 +351,16 @@ export function Tracker({ draft: d, data, update, complete, pending, storageErro
                   />
                 </label>
               </div>
+              {canVibrate && (
+                <label className="inline">
+                  <input
+                    type="checkbox"
+                    checked={!!d.vibrate}
+                    onChange={() => change((v) => ({ ...v, vibrate: !v.vibrate }))}
+                  />
+                  Vibrer en fin de repos
+                </label>
+              )}
               <button
                 disabled={!rest && !e.rest}
                 onClick={() => change((v) => ({ ...v, restUntil: rest ? null : Date.now() + e.rest * 1000 }))}
@@ -307,19 +368,7 @@ export function Tracker({ draft: d, data, update, complete, pending, storageErro
                 <Timer />
                 {rest ? "Arrêter le repos · " + fmt(rest) : "Lancer le repos · " + fmt(e.rest)}
               </button>
-              {d.restUntil !== null && rest === 0 && (
-                <small role="status">Repos écoulé. Repars à ton rythme.</small>
-              )}
-              {done > 0 && (
-                <button className="primary full" onClick={() => next()}>
-                  {last
-                    ? "Terminer la séance"
-                    : number > 0 && pressStep(d.steps[d.index + 1].exercise)
-                      ? "Placement suivant"
-                      : "Exercice suivant"}
-                  <ArrowRight />
-                </button>
-              )}
+              {restEnded && <small role="status">Repos écoulé. Repars à ton rythme.</small>}
             </>
           )}
           {(!done || e.cardio) && (

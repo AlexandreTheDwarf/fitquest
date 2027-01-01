@@ -3,6 +3,8 @@ import { ArrowLeft, ChevronRight, Play, HeartPulse, Footprints, Dumbbell, Flame 
 import { type Exercise, type State, type Plan, type Update } from "../domain/model"
 import { lastWeight, performances, matches, details } from "../domain/history"
 import { start } from "../domain/workout"
+import { MachinePhoto } from "./MachinePhoto"
+import { safety } from "../domain/safety"
 import { ExerciseVisual } from "./ExerciseVisual"
 import { dateLabel, OldRecord } from "./History"
 import { Tracker } from "./Tracker"
@@ -15,8 +17,8 @@ import { WeekExample, CardioGuide } from "./ProgramGuide"
 export function Advice() {
   return (
     <p className="note">
-      Ces exemples sont modulables. En cas de douleur au dos, fais valider les mouvements par un professionnel
-      de santé. Arrête tout exercice douloureux. Tu peux toujours passer une étape.
+      Exemples modulables. En cas de douleur au dos, demande un avis médical avant de commencer. Les images ne
+      remplacent pas une démonstration en salle. Arrête en cas de douleur et passe l’étape si besoin.
     </p>
   )
 }
@@ -32,9 +34,8 @@ export function Machine({
   const last = lastWeight(data, e)
   const recent = performances(data, e)
   const older = data.legacy.filter((s) => matches(s, e))
-  return (
-    <div className="machine">
-      {showVisual && <ExerciseVisual exercise={e} />}
+  const guidance = (
+    <>
       <small>
         {e.english && (
           <>
@@ -43,16 +44,55 @@ export function Machine({
         )}
         {e.area}
       </small>
-      {pressStep(e) && (
-        <small className="accent">Presse inclinée · chariot verrouillé avant tout changement de pieds.</small>
+      {e.setup && (
+        <p>
+          <b>Réglage</b> · {e.setup}
+        </p>
       )}
-      <p>
-        {e.setup} {e.note}
-      </p>
-      <small>Autre option · {e.alternative}</small>
-      {!e.cardio && <small>Dernière charge · {last === undefined ? "aucune saisie" : last + " kg"}</small>}
+      {e.note && (
+        <p>
+          <b>Geste</b> · {e.note}
+        </p>
+      )}
+      {!showVisual && (
+        <p className="safety">
+          <b>Précaution</b> · {safety(e.art)}
+        </p>
+      )}
+      {e.alternative && <small>Autre option · {e.alternative}</small>}
+    </>
+  )
+  const load = !e.cardio && (
+    <small className="load">Dernière charge · {last === undefined ? "aucune saisie" : last + " kg"}</small>
+  )
+  return (
+    <div className="machine">
+      {showVisual ? (
+        <>
+          <ExerciseVisual exercise={e} />
+          <small className="safety">{safety(e.art)}</small>
+          <div className="machine-tools">
+            <div>
+              {load}
+              {e.cardio && <small>{e.area}</small>}
+            </div>
+            <MachinePhoto exercise={e} />
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="machine-tools">
+            {load}
+            <MachinePhoto exercise={e} />
+          </div>
+          {guidance}
+        </>
+      )}
       <details>
-        <summary>Performances ({recent.length + older.length})</summary>
+        <summary>
+          {showVisual ? "Réglages, geste et historique" : "Performances"} ({recent.length + older.length})
+        </summary>
+        {showVisual && guidance}
         {!recent.length && !older.length && <p>Pas encore de données pour cet exercice.</p>}
         {recent.map((a, i) => (
           <div key={i} className="line">
@@ -248,7 +288,7 @@ function PlanPreview({
   const valid = steps.every((e): e is Exercise => e !== null)
   const sets = exercises.reduce((total, e) => total + (e.cardio ? 0 : e.sets), 0)
   return (
-    <div className="narrow stack">
+    <div className="narrow stack preview">
       <div className="row plan-header">
         <button className="link" onClick={() => select(null)}>
           <ArrowLeft />

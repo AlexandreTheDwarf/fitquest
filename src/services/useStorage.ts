@@ -27,10 +27,15 @@ export function useStorage() {
       current.current = snapshot.data
       setData(snapshot.data)
     }
-    void init().catch(() => {
+    void init().catch((e) => {
+      connection?.close()
       if (!closed)
         setError(
-          "Lecture impossible. Vérifie l’espace libre et l’accès au stockage. Les données existantes sont conservées.",
+          e?.name === "BlockedError"
+            ? "Lecture impossible. Ferme les autres onglets FitQuest, puis réessaie."
+            : e?.name === "QuotaExceededError"
+              ? "Lecture impossible. Espace insuffisant pour initialiser FitQuest. Libère de la place sans effacer les données du site."
+              : "Lecture impossible. Vérifie l’espace libre et l’accès au stockage. Les données existantes sont conservées.",
         )
     })
     return () => {
@@ -59,7 +64,9 @@ export function useStorage() {
       setError(
         e instanceof Conflict
           ? "Un autre onglet a modifié tes données. Exporte cette copie puis recharge la page."
-          : "Échec de l’enregistrement. Libère de l’espace ou exporte une copie avant de fermer.",
+          : e?.name === "QuotaExceededError"
+            ? "Espace insuffisant. Exporte ta progression avant de fermer. Libère de la place sans effacer les données de FitQuest, puis réessaie."
+            : "Échec de l’enregistrement. Libère de l’espace ou exporte une copie avant de fermer.",
       ),
     )
     const handled = queue.current
@@ -77,7 +84,7 @@ export function useStorage() {
     void save(next)
   }
   async function restore(next: State) {
-    if (pending || error || restoring.current) throw new Error()
+    if (data !== current.current || pending || error || restoring.current) throw new Error()
     restoring.current = true
     try {
       await save(next, true)

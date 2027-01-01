@@ -66,6 +66,18 @@ type Props = {
   rescue: () => Promise<State | undefined>
   restore: (data: State) => Promise<void>
 }
+// Contrôler aussi les images du brouillon, qui peut contenir des fiches supprimées.
+async function verifyPhotos(data: State) {
+  const sources = new Set(
+    [...data.exercises, ...(data.active?.steps.map((s) => s.exercise) ?? [])].map((e) => e.photo),
+  )
+  for (const src of sources) {
+    if (!src) continue
+    const image = new Image()
+    image.src = src
+    await image.decode()
+  }
+}
 export function Backups({ data, disabled, rescue, restore }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -79,6 +91,7 @@ export function Backups({ data, disabled, rescue, restore }: Props) {
         setInfo("Pas encore de sauvegarde de secours.")
         return
       }
+      await verifyPhotos(next)
       if (
         !confirm(
           `Remplacer toutes les données, y compris la séance ouverte, par cette sauvegarde (${next.sessions.length} séances, ${next.totalXp} XP) ? Une copie de secours sera conservée.`,
@@ -100,13 +113,14 @@ export function Backups({ data, disabled, rescue, restore }: Props) {
       <h2>Sauvegardes</h2>
       <p>
         Enregistrement automatique sur cet appareil uniquement. Exporte régulièrement un fichier et garde-le
-        en lieu sûr.
+        en lieu sûr. Il peut contenir tes photos et ton historique. Aucun fichier n’est envoyé en ligne.
       </p>
       {data && <Export data={data} />}
       <input
         type="file"
         accept=".json,application/json"
         hidden
+        disabled={disabled || busy}
         ref={input}
         onChange={(event) => {
           const file = event.target.files?.[0]

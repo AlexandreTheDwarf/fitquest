@@ -2,11 +2,15 @@
 
 [FitQuest sur GitHub Pages](https://alexandrethedwarf.github.io/fitquest/) est une application sportive en français, utilisable hors ligne après installation du cache. React, TypeScript et Vite produisent un site statique. Aucun compte, abonnement, serveur applicatif, secret ou service de synchronisation n’est nécessaire.
 
+La [branche candidate](https://github.com/AlexandreTheDwarf/fitquest/tree/feat/fitquest-v1) est en revue dans la [PR nº 1](https://github.com/AlexandreTheDwarf/fitquest/pull/1). GitHub Pages reste sur la version de `main` jusqu’à validation explicite.
+
+[Guide pour la salle](docs/GUIDE.md) · [Feuille de route](docs/ROADMAP.md) · [Crédits](docs/CREDITS.md)
+
 ## Partir en séance
 
 1. Dans **Séances**, choisis Fessiers, Jambes, Haut du corps ou Cardio. Déplie les fiches pour reconnaître le matériel, consulter les consignes, les alternatives et tes performances. Le catalogue permet aussi de commencer avec un seul exercice.
 2. Démarre la séance. Pour les trois programmes de renforcement, la marche au début et à la fin est facultative. Toutes les étapes peuvent être passées.
-3. Ajuste le nombre de séries avec les boutons − et +. Saisis les répétitions effectuées, la charge si tu veux, puis valide la série. Touche **Faite** pour corriger une saisie. Le repos peut démarrer automatiquement entre deux séries ou manuellement. Modifie sa durée en secondes.
+3. Ajuste le nombre de séries avec les boutons − et +. Saisis les répétitions effectuées, la charge si tu veux, puis valide la série. Touche **Faite** pour corriger une saisie. Le repos peut démarrer automatiquement entre deux séries ou manuellement. Modifie sa durée en secondes. Le signal « Repos fini » reste visuel. Si le téléphone le permet, coche **Vibrer en fin de repos** pour cette séance.
 4. Sur tapis ou vélo, laisse les minutes vides pour conserver le chronomètre ou saisis le temps du compteur. Les minutes décimales sont acceptées. Vitesse, distance et inclinaison sont facultatives.
 5. Utilise **Pause** pour exclure une interruption de la durée. Le compteur de séance continue pendant le verrouillage, la fermeture ou le passage en arrière-plan si tu ne l’as pas suspendu. Attends la confirmation « Pause enregistrée » avant de fermer. Le repos est une échéance réelle. Le temps restant est recalculé au retour, sans alarme système en arrière-plan.
 6. Termine même si la séance est partielle. Seules les séries validées et les étapes cardio enregistrées comptent. Une séance vide peut être quittée sans gain ni ajout à l’historique.
@@ -59,7 +63,8 @@ Le guide affiche le temps restant, les réglages actuels et la prochaine étape.
 
 ## Installer et utiliser hors ligne
 
-- Ouvre l’application en HTTPS et attends **Prête hors ligne** en bas de page.
+- Ouvre l’application en HTTPS. Dans **Réglages → Installation et hors ligne**, utilise **Installer FitQuest** si le navigateur le propose, ou les instructions manuelles ci-dessous.
+- Attends **Prête hors ligne**. Le service worker contrôle la présence de chaque fichier du cache de la version active. Si le cache est incomplet, reconnecte-toi puis utilise **Vérifier le cache hors ligne** et **Réparer le cache hors ligne**. Cette réinstallation des ressources garde les données IndexedDB.
 - Sur Android, utilise **Installer l’application** ou **Ajouter à l’écran d’accueil** dans le menu du navigateur.
 - Sur iPhone, ouvre le site dans Safari, utilise **Partager** puis **Sur l’écran d’accueil**. Selon la version, active **Ouvrir comme app web**.
 - Rouvre l’application installée en ligne une première fois et vérifie ta progression avant de couper le réseau. Les espaces de stockage du navigateur et d’une application installée peuvent être distincts. Transfère alors le JSON manuellement.
@@ -100,7 +105,7 @@ Les anciennes versions consignaient des activités individuelles sans identifian
 
 **Réglages → Administration** permet de modifier les exercices, leurs consignes, illustrations, séries, répétitions et temps de repos, de créer ou réordonner les programmes et de gérer les récompenses. Ces réglages sont locaux et accessibles à toute personne utilisant ce profil de navigateur. Modifier le catalogue laisse intacts l’historique et la séance en cours. Supprimer un exercice le retire des programmes concernés et supprime tout programme devenu vide, après confirmation.
 
-Les schémas sont des repères pour identifier le matériel. Ils ne remplacent pas une démonstration par un professionnel. Les visuels, polices et crédits sont locaux. Voir [les crédits et licences](docs/CREDITS.md). Les exercices personnalisés importés des anciennes versions peuvent nécessiter de compléter le nom anglais, le réglage ou la photo.
+Les 20 fiches de départ ont un schéma visible avant ouverture. Recherche sans accents par nom français, anglais ou zone musculaire. Le bouton **Photo** agrandit une vue réelle du tapis, de la machine abducteurs, de la presse, de la machine d’extension des jambes ou du tirage vertical. Les schémas sont des repères pour identifier le matériel. Ils ne remplacent pas une démonstration par un professionnel. Les visuels, polices et crédits sont locaux. Voir [les crédits et licences](docs/CREDITS.md). Les exercices personnalisés importés des anciennes versions peuvent nécessiter de compléter le nom anglais, le réglage ou la photo.
 
 ## Développement
 
@@ -124,7 +129,7 @@ npx playwright install chromium
 npm run test:mobile
 ```
 
-Sur une machine avec Chromium installé, on peut utiliser `CHROMIUM_PATH=/usr/bin/chromium npm run test:mobile`. Les tests parcourent l’application à 360 × 800 et 390 × 844 et vérifient également la vue large. Chaque test dispose de son propre contexte de stockage. Les captures sont dans `test-results/` et restent hors du dépôt.
+Sur une machine avec Chromium installé, on peut utiliser `CHROMIUM_PATH=/usr/bin/chromium npm run test:mobile`. Les parcours principaux sont exécutés à 360 × 800 et 390 × 844. La suite complémentaire teste une séance sans connexion à 320 × 640, 360 × 800, 390 × 844 et 430 × 932. La suite vérifie aussi la vue large, l'installation simulée, la réparation du cache, une écriture en cours à la fermeture, les erreurs de stockage et les conflits entre onglets. Chaque test dispose de son propre contexte de stockage. Les captures sont dans `test-results/` et restent hors du dépôt.
 
 Pour refaire ces parcours avec WebKit sous Linux ou macOS, installer le moteur Playwright et ses dépendances, puis sélectionner WebKit à l’exécution.
 
@@ -143,7 +148,7 @@ Le moteur WebKit de Playwright permet de tester le rendu et le fonctionnement ho
 | `src/domain/workout.ts`, `progress.ts`, `stats.ts` | Séances, récompenses et statistiques |
 | `src/services/storage.ts`, `useStorage.ts`, `backup.ts`, `catalogUpgrade.ts` | Migration, transactions IndexedDB, import et export |
 | `scripts/cache.mjs`, `scripts/sw.js`, `src/services/useOffline.ts` | Cache de production versionné et activation des mises à jour |
-| `tests/core.test.ts`, `tests/programs.test.ts`, `tests/walk.test.ts`, `tests/mobile.spec.ts` | Tests Vitest avec IndexedDB simulée et essais navigateur Playwright |
+| `tests/core.test.ts`, `tests/programs.test.ts`, `tests/walk.test.ts`, `tests/persistence.test.ts`, `tests/mobile.spec.ts`, `tests/quality.spec.ts` | Tests Vitest avec IndexedDB simulée et essais navigateur Playwright |
 
 ## Publication après validation
 
