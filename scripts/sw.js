@@ -36,3 +36,15 @@ self.addEventListener("fetch", (event) => {
     })(),
   )
 })
+self.addEventListener("notificationclick", (event) => {
+  if (event.notification.tag !== "fitquest-walk") return
+  event.notification.close()
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window" })
+      const app = windows.find((client) => client.url.startsWith(base))
+      if (app) return app.focus()
+      return self.clients.openWindow(base)
+    })(),
+  )
+})

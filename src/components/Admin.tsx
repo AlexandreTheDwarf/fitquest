@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from "react"
 import { ArrowUp, ArrowDown, Trash2, Pencil, Plus, X } from "lucide-react"
 import {
   artNames,
+  oldPressNames,
   exerciseSchema,
   planSchema,
   rewardSchema,
@@ -242,6 +243,7 @@ function ExerciseEditor({ item, submit, cancel }: { item?: Exercise } & Actions)
           icon: e.icon,
           cardio,
           art,
+          walk: cardio && art === "treadmill" ? e.walk : undefined,
           photo,
           optional: form.has("optional"),
           reps: Number(form.get("reps")),
@@ -307,7 +309,9 @@ function ExerciseEditor({ item, submit, cancel }: { item?: Exercise } & Actions)
         >
           {artNames.map((k) => (
             <option value={k} key={k}>
-              {starterExercises.find((e) => e.id === k)?.name ?? "Haltère"}
+              {starterExercises.find((e) => e.id === k)?.name ??
+                oldPressNames[k as keyof typeof oldPressNames] ??
+                "Haltère"}
             </option>
           ))}
         </select>

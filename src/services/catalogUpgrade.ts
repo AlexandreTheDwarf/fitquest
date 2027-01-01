@@ -61,3 +61,38 @@ export function upgradeCatalog(data: State): State {
   })
   return { ...data, exercises, plans }
 }
+
+// Le seul placement commun aux deux séances est celui au centre, pieds écartés.
+// Le reste du catalogue (dont les anciennes positions) et la séance ouverte sont conservés.
+export function upgradePlacements(data: State): State {
+  const current = initial.plans.find((p) => p.id === "glutes")!
+  const oldIds = [
+    "treadmill-warmup",
+    "press-center",
+    "press-high",
+    "press-wide",
+    "press-high-wide",
+    "hip-abductor",
+    "glute-bridge",
+    "glute-kickback",
+    "treadmill-cooldown",
+  ]
+  const fresh = additions.filter((e) => e.id.endsWith("-close"))
+  const ids = new Set(data.exercises.map((e) => e.id))
+  const exercises = data.exercises.map((e) =>
+    e.id === "press-wide" && e.name === "Presse · pieds écartés"
+      ? { ...e, name: "Presse · pieds écartés au centre" }
+      : e,
+  )
+  const plans = data.plans.map((p) =>
+    p.id === current.id &&
+    p.name === current.name &&
+    p.duration === current.duration &&
+    p.description === current.description &&
+    p.exerciseIds.join(",") === oldIds.join(",") &&
+    !fresh.some((e) => ids.has(e.id))
+      ? current
+      : p,
+  )
+  return { ...data, plans, exercises: [...exercises, ...fresh.filter((e) => !ids.has(e.id))] }
+}

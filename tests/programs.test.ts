@@ -122,7 +122,7 @@ describe("passage au catalogue enrichi", () => {
     expect(upgraded.active).toEqual(active)
     expect(upgraded.totalXp).toBe(230)
     expect(upgraded.coins).toBe(12)
-    const edited = removeExercise(upgraded, "press-high")
+    const edited = removeExercise(upgraded, "press-high-close")
     expect(parseBackup(JSON.stringify(backup(edited)))).toEqual(edited)
   })
   it("préserve également un programme personnalisé, une suppression et une fiche modifiée", () => {

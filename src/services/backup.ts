@@ -1,23 +1,25 @@
 import { z } from "zod"
-import { upgradeCatalog } from "./catalogUpgrade"
+import { upgradeCatalog, upgradePlacements } from "./catalogUpgrade"
 import { initial, starterExercises } from "../domain/catalog"
 import { stateSchema, v0Schema, v1Schema, type State, type Exercise } from "../domain/model"
 
 const envelope = z.strictObject({
   app: z.literal("FitQuest"),
-  schemaVersion: z.literal(3),
+  schemaVersion: z.literal(4),
   exportedAt: z.iso.datetime(),
   data: stateSchema,
 })
+const v3Envelope = envelope.extend({ schemaVersion: z.literal(3) })
 const previousEnvelope = envelope.extend({ schemaVersion: z.literal(2) })
 const legacyEnvelope = envelope.extend({ schemaVersion: z.literal(1), data: v1Schema })
 export function backup(data: State) {
-  return { app: "FitQuest", schemaVersion: 3, exportedAt: new Date().toISOString(), data }
+  return { app: "FitQuest", schemaVersion: 4, exportedAt: new Date().toISOString(), data }
 }
 export function parseBackup(raw: string): State {
   const json: unknown = JSON.parse(raw)
   if (json && typeof json === "object" && "schemaVersion" in json) {
-    if (json.schemaVersion === 3) return envelope.parse(json).data
+    if (json.schemaVersion === 4) return envelope.parse(json).data
+    if (json.schemaVersion === 3) return stateSchema.parse(upgradePlacements(v3Envelope.parse(json).data))
     if (json.schemaVersion === 2) return stateSchema.parse(upgradeCatalog(previousEnvelope.parse(json).data))
   }
   const old = z.union([legacyEnvelope.transform((b) => b.data), v1Schema, v0Schema]).parse(json)

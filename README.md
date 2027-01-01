@@ -30,14 +30,32 @@ Dans **Fessiers**, touche les cartes avant de démarrer pour retenir un, plusieu
 
 | Placement | Hauteur | Écartement | Repère |
 | --- | --- | --- | --- |
-| Pieds centrés | Milieu | Largeur des hanches | 1 × 10 |
-| Pieds hauts | Un peu au-dessus du milieu | Largeur des hanches | 1 × 10 |
-| Pieds écartés | Milieu | Un peu plus large que les hanches | 1 × 8 |
-| Hauts et écartés, facultatif | Un peu au-dessus du milieu | Un peu plus large que les hanches | 1 × 8 |
+| Pieds joints en bas | Légèrement sous le milieu | Côte à côte | 1 × 10 |
+| Pieds écartés au centre | Milieu | Un peu plus large que les hanches | 1 × 8 |
+| Pieds joints au milieu | Milieu | Côte à côte | 1 × 10 |
+| Pieds joints en haut, facultatif | Un peu au-dessus du milieu | Côte à côte | 1 × 8 |
+
+Rapproche les pieds sans forcer le contact. Garde toujours les talons et les pointes sur le plateau, loin du bord. Si les talons se soulèvent en position basse, remonte les pieds ou passe ce placement. Arrête en cas de douleur.
 
 Ces quatre séries constituent ensemble le travail à la presse de cette séance. Le repos indicatif de 90 secondes continue pendant le changement de placement. Chaque placement conserve ses répétitions, sa dernière charge et son graphique. Toutes les variantes appartiennent à la même séance pour les XP.
 
-Les quatre combinaisons sont des exemples originaux. La [revue de Martín-Fuentes, Oliva-Lozano et Muyor (2020)](https://pmc.ncbi.nlm.nih.gov/articles/PMC7369968/) étudie notamment la hauteur et l’écartement des pieds chez des adultes entraînés. Les résultats ne permettent pas de conclure qu’un placement active systématiquement davantage les fessiers. Privilégie une position confortable adaptée à la machine.
+Ces quatre placements correspondent à des préférences individuelles. La [revue de Martín-Fuentes, Oliva-Lozano et Muyor (2020)](https://pmc.ncbi.nlm.nih.gov/articles/PMC7369968/) étudie notamment la hauteur et l’écartement des pieds chez des adultes entraînés. Les résultats ne permettent pas de conclure qu’un placement active systématiquement davantage les fessiers. Privilégie une position confortable adaptée à la machine.
+
+### Marche par paliers
+
+Dans **Cardio → Tapis de marche**, choisis **Par paliers** ou **Marche libre**. Le parcours de départ comporte trois étapes indicatives.
+
+| Durée | Vitesse | Pente |
+| --- | --- | --- |
+| 2 min | 3 km/h | 0 % |
+| 6 min | 3,5 km/h | 1 % |
+| 2 min | 3 km/h | 0 % |
+
+Modifie les minutes entières, les km/h et le pourcentage de pente pour chaque ligne. La virgule et le point sont acceptés pour la vitesse et la pente. Ajoute ou retire des paliers selon tes besoins. Le total est recalculé immédiatement. Les réglages sont conservés au démarrage et inclus dans la sauvegarde. **Réinitialiser** reprend l’exemple avec le repère de durée de la fiche. Dans les séances de renforcement, déplie l’échauffement ou le retour au calme pour programmer chacun séparément. Ces deux marches restent libres par défaut.
+
+Le guide affiche le temps restant, les réglages actuels et la prochaine étape. Règle le tapis manuellement et garde une allure où tu peux parler. **Pause** suspend le chrono et les paliers. **Palier suivant** avance le guide sans ajouter de durée fictive. **Marche libre** quitte le guide pour cette étape. Au dernier palier, tu peux continuer ou enregistrer le cardio. Le bilan conserve la durée mesurée ou corrigée et les mesures réelles que tu saisis. Les consignes ne deviennent jamais des performances.
+
+**Alertes** — Les consignes apparaissent dans FitQuest sans autorisation. Sur les appareils compatibles, touche **Activer les notifications** pendant la marche pour demander au téléphone de signaler les changements. Le navigateur doit avoir activé le service worker. Si cette option est absente ou refusée, les indications à l’écran restent disponibles. **Garder l’écran allumé** utilise la fonction de maintien éveillé du navigateur quand elle est disponible. Les alertes locales sont calculées sans serveur. Le système peut les suspendre quand l’écran est verrouillé ou lorsque l’application est en arrière-plan. Une application fermée ne peut pas émettre de nouvelles alertes. Au retour, le guide retrouve directement le palier correspondant au temps écoulé.
 
 ## Installer et utiliser hors ligne
 
@@ -59,7 +77,8 @@ Les quatre combinaisons sont des exemples originaux. La [revue de Martín-Fuente
 
 ### Restaurer une sauvegarde
 
-- **Importer un fichier JSON** accepte le format actuel `FitQuest` de schéma 3, les exports de schémas 1 et 2 et les deux anciens états bruts connus du dépôt. Les versions inconnues, champs inattendus, identifiants en double, références de programme invalides et valeurs incohérentes sont refusés.
+- **Importer un fichier JSON** accepte le format actuel `FitQuest` de schéma 4, les exports de schémas 1 à 3 et les deux anciens états bruts connus du dépôt. Les versions inconnues, champs inattendus, identifiants en double, références de programme invalides et valeurs incohérentes sont refusés.
+- Au passage du schéma 3 au schéma 4, FitQuest adapte le programme Fessiers d’origine. Les positions pieds joints ont de nouveaux identifiants. Le placement écarté au centre conserve ses performances. Les anciennes fiches restent disponibles pour les programmes personnalisés et les séances en cours gardent leur déroulé initial.
 - À la lecture du schéma 2, les sept nouvelles fiches complètent le catalogue. Seuls les programmes de départ restés identiques sont enrichis. Les programmes personnalisés, les séances ouvertes et l’historique sont conservés. Une suppression effectuée ensuite reste effective.
 - L’import remplace le contenu local, séance ouverte comprise, après confirmation. La transaction IndexedDB place la version précédente dans une copie de secours avant le remplacement. **Restaurer la copie de secours** échange les deux versions. Une nouvelle restauration remplace la copie précédente.
 - En cas d’erreur d’écriture, garde l’application ouverte, exporte immédiatement, vérifie l’espace libre puis réessaie. Une révision dépassée signale une modification dans un autre onglet et bloque l’écrasement. Exporte les données de l’onglet concerné avant de le recharger.
@@ -120,10 +139,11 @@ Le moteur WebKit de Playwright permet de tester le rendu et le fonctionnement ho
 | --- | --- |
 | `src/App.tsx`, `src/components/`, `src/style.css` | Navigation, écrans mobiles, suivi et configuration |
 | `src/domain/catalog.ts`, `programs.ts`, `model.ts` | Programmes de départ, variantes, phases cardio, types et validation Zod |
+| `src/components/WalkEditor.tsx`, `WalkGuide.tsx`, `src/domain/walk.ts`, `src/services/walkAlerts.ts` | Configuration, temps des paliers, consignes et notifications locales |
 | `src/domain/workout.ts`, `progress.ts`, `stats.ts` | Séances, récompenses et statistiques |
 | `src/services/storage.ts`, `useStorage.ts`, `backup.ts`, `catalogUpgrade.ts` | Migration, transactions IndexedDB, import et export |
 | `scripts/cache.mjs`, `scripts/sw.js`, `src/services/useOffline.ts` | Cache de production versionné et activation des mises à jour |
-| `tests/core.test.ts`, `tests/programs.test.ts`, `tests/mobile.spec.ts` | Tests Vitest avec IndexedDB simulée et essais navigateur Playwright |
+| `tests/core.test.ts`, `tests/programs.test.ts`, `tests/walk.test.ts`, `tests/mobile.spec.ts` | Tests Vitest avec IndexedDB simulée et essais navigateur Playwright |
 
 ## Publication après validation
 

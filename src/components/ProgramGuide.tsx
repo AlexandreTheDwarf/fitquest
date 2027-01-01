@@ -39,7 +39,7 @@ export function WeekExample({ plans, select }: { plans: Plan[]; select: (plan: P
   )
 }
 export function CardioGuide({ exercise: e, seconds }: { exercise: Exercise; seconds?: number }) {
-  if (!e.cardio || !["treadmill", "bike"].includes(e.id) || e.reps < 5) return null
+  if (!e.cardio || e.id !== "bike" || e.reps < 5) return null
   return (
     <section className="cardio-guide">
       <b>Exemple sur {e.reps} min · durée libre</b>

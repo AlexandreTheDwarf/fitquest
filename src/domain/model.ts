@@ -1,12 +1,22 @@
 import { z } from "zod"
 
-export const pressArts = ["press-center", "press-high", "press-wide", "press-high-wide"] as const
-export type PressArt = (typeof pressArts)[number]
+export const pressArts = ["press-low-close", "press-wide", "press-mid-close", "press-high-close"] as const
+// Les anciennes illustrations restent valides dans le catalogue et les séances ouvertes.
+export const oldPressNames = {
+  "press-center": "Presse · pieds centrés",
+  "press-high": "Presse · pieds hauts",
+  "press-high-wide": "Presse · hauts et écartés",
+} as const
+const allPressArts = [
+  ...pressArts,
+  ...(Object.keys(oldPressNames) as (keyof typeof oldPressNames)[]),
+] as const
+export type PressArt = (typeof allPressArts)[number]
 export function isPressArt(art: string): art is PressArt {
-  return pressArts.some((value) => value === art)
+  return allPressArts.some((value) => value === art)
 }
 export const artNames = [
-  ...pressArts,
+  ...allPressArts,
   "calf-raise",
   "seated-curl",
   "triceps-pushdown",
@@ -44,20 +54,38 @@ const baseExercise = z.strictObject({
   note: text,
   icon: text,
 })
-export const exerciseSchema = baseExercise.extend({
-  english: text,
-  setup: text,
-  alternative: text,
-  rest,
-  optional: z.boolean(),
-  cardio: z.boolean(),
-  art: z.enum(artNames),
-  photo: z
-    .string()
-    .max(400000)
-    .regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/)
-    .optional(),
+export const intervalSchema = z.strictObject({
+  minutes: positive.max(180),
+  speed: z.number().min(0.1).max(20),
+  incline: z.number().min(0).max(20),
 })
+export const walkSchema = z.strictObject({
+  guided: z.boolean(),
+  stages: z
+    .array(intervalSchema)
+    .min(1)
+    .max(20)
+    .refine((rows) => rows.reduce((n, r) => n + r.minutes, 0) <= 360),
+})
+export type Walk = z.infer<typeof walkSchema>
+export type Interval = z.infer<typeof intervalSchema>
+export const exerciseSchema = baseExercise
+  .extend({
+    english: text,
+    setup: text,
+    alternative: text,
+    rest,
+    optional: z.boolean(),
+    cardio: z.boolean(),
+    art: z.enum(artNames),
+    walk: walkSchema.optional(),
+    photo: z
+      .string()
+      .max(400000)
+      .regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/)
+      .optional(),
+  })
+  .refine((e) => !e.walk || (e.cardio && e.art === "treadmill"))
 export const planSchema = z.strictObject({
   id,
   name,
@@ -175,7 +203,10 @@ const step = z
     ms: count.max(1e14),
     fields: z.strictObject({ minutes: input, speed: input, incline: input, distance: input }),
     result: cardio.nullable(),
+    skippedSeconds: count.max(21600).optional(),
+    notify: z.boolean().optional(),
   })
+  .refine((s) => (s.skippedSeconds === undefined && s.notify === undefined) || !!s.exercise.walk?.guided)
   .refine((s) =>
     s.exercise.cardio
       ? s.rows.length === 0 && (!s.result || s.result.seconds * 1000 === s.ms)

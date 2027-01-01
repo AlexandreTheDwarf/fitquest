@@ -16,6 +16,8 @@ import {
 import { useClock } from "../services/useClock"
 import { Machine, Advice } from "./Workout"
 import { pressStep } from "../domain/programs"
+import { WalkGuide } from "./WalkGuide"
+import { skipStage } from "../domain/walk"
 import { CardioGuide } from "./ProgramGuide"
 
 type Props = { draft: Draft; data: State; update: Update; complete: (id: string) => void; pending: boolean; storageError: string }
@@ -106,12 +108,46 @@ export function Tracker({ draft: d, data, update, complete, pending, storageErro
           </span>
           <h1>{e.name}</h1>
         </div>
-        <Machine data={data} exercise={e} />
+        {e.walk?.guided && (
+          <WalkGuide
+            walk={e.walk}
+            step={step}
+            liveMs={liveMs}
+            paused={paused}
+            toggle={(notify) => edit((s) => (s.exercise.walk?.guided ? { ...s, notify } : s))}
+            stop={() =>
+              edit((s) => ({
+                ...s,
+                notify: undefined,
+                skippedSeconds: undefined,
+                exercise: { ...s.exercise, walk: { ...e.walk!, guided: false } },
+              }))
+            }
+            skip={(index) =>
+              change((current) =>
+                editStep(current, (s) => skipStage(s, s.ms + elapsed(current, Date.now()), index)),
+              )
+            }
+          />
+        )}
+        {e.walk?.guided ? (
+          <details className="walk-info">
+            <summary>Consignes du tapis et historique</summary>
+            <Machine data={data} exercise={e} />
+          </details>
+        ) : (
+          <Machine data={data} exercise={e} />
+        )}
         <fieldset disabled={paused} className="stack">
           {e.cardio ? (
             <>
               <h2>Cardio · {fmt(Math.floor(liveMs / 1000))}</h2>
               <CardioGuide exercise={e} seconds={Math.floor(liveMs / 1000)} />
+              {e.walk?.guided && (
+                <small>
+                  Note les valeurs réelles du tapis. Les consignes ne sont pas ajoutées aux statistiques.
+                </small>
+              )}
               <small>
                 La durée mesurée est utilisée si tu laisses les minutes vides. Les autres champs sont
                 facultatifs.

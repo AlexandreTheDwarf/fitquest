@@ -3,7 +3,9 @@ import { isPressArt, type Exercise, type PressArt } from "../domain/model"
 
 // Plateforme vue depuis le siège. Les deux chaussures reposent entièrement sur le plateau.
 export function Footplate({ art }: { art: PressArt }) {
-  const high = art === "press-high" || art === "press-high-wide"
+  const high = art === "press-high" || art === "press-high-wide" || art === "press-high-close"
+  const height = high ? 32 : art === "press-low-close" ? 63 : 48
+  const close = art.endsWith("-close")
   const wide = art === "press-wide" || art === "press-high-wide"
   return (
     <g>
@@ -17,7 +19,7 @@ export function Footplate({ art }: { art: PressArt }) {
       {[-1, 1].map((side) => (
         <g
           key={side}
-          transform={`translate(${60 + side * (wide ? 34 : 19)} ${high ? 33 : 49}) scale(${side} 1) rotate(${wide ? 12 : 5})`}
+          transform={`translate(${60 + side * (wide ? 34 : close ? 10 : 19)} ${height}) scale(${side} 1) rotate(${wide ? 12 : close ? 0 : 5})`}
         >
           <path
             d="M-5 17Q-7 14 -6 9Q-3 4 -8 -7Q-12 -22 2 -21Q11 -20 10 -7Q10 -2 6 6Q6 10 5 16Q2 22 -5 17Z"
@@ -87,7 +89,7 @@ export function PressSelector({ positions, excluded, toggle }: Props) {
       <div>
         <span className="eyebrow">Presse inclinée · vue du siège</span>
         <h2>Choisis tes placements</h2>
-        <p>Garde les pieds à plat. Décoche les positions qui ne te conviennent pas.</p>
+        <p>Pieds à plat et genoux détendus. Décoche les positions qui te gênent.</p>
       </div>
       <div className="grid2">
         {positions.map((e) => {
@@ -112,8 +114,8 @@ export function PressSelector({ positions, excluded, toggle }: Props) {
           {total ? total + " série" + (total > 1 ? "s" : "") + " à la presse" : "Sans presse"}
         </strong>
         <small>
-          Une seule position suffit si tu préfères. Fais vérifier le dossier et les sécurités en salle. Change
-          de position uniquement une fois le chariot verrouillé.
+          Pieds joints, sans forcer le contact. Un seul placement suffit si tu préfères. Fais vérifier le
+          dossier et les sécurités en salle. Change de position uniquement une fois le chariot verrouillé.
         </small>
       </div>
     </section>

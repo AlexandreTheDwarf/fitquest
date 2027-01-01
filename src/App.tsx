@@ -13,6 +13,7 @@ import {
   CheckCircle2,
 } from "lucide-react"
 import { useStorage } from "./services/useStorage"
+import { WalkAlerts } from "./components/WalkGuide"
 import { useOffline } from "./services/useOffline"
 import { Export, Recovery, Backups } from "./components/Backups"
 import { PlanCards, Workout } from "./components/Workout"
@@ -134,6 +135,13 @@ export default function App() {
             <button disabled={pending || !!error} onClick={install}>
               Mise à jour prête · Actualiser
             </button>
+          )}
+          {data.active?.steps[data.active.index].exercise.walk?.guided && (
+            <WalkAlerts
+              key={data.active.id + "-" + data.active.index}
+              draft={data.active}
+              show={tab !== "workout"}
+            />
           )}
           {data.active && tab !== "workout" && resume}
           {tab === "home" && (

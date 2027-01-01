@@ -7,6 +7,8 @@ import { ExerciseVisual } from "./ExerciseVisual"
 import { dateLabel, OldRecord } from "./History"
 import { Tracker } from "./Tracker"
 import { pressStep, programSteps } from "../domain/programs"
+import { WalkEditor } from "./WalkEditor"
+import { configureWalk, isTreadmill, totalMinutes, type WalkForm } from "../domain/walk"
 import { PressSelector } from "./Press"
 import { WeekExample, CardioGuide } from "./ProgramGuide"
 
@@ -18,7 +20,15 @@ export function Advice() {
     </p>
   )
 }
-export function Machine({ data, exercise: e, showVisual = true }: { data: State; exercise: Exercise; showVisual?: boolean }) {
+export function Machine({
+  data,
+  exercise: e,
+  showVisual = true,
+}: {
+  data: State
+  exercise: Exercise
+  showVisual?: boolean
+}) {
   const last = lastWeight(data, e)
   const recent = performances(data, e)
   const older = data.legacy.filter((s) => matches(s, e))
@@ -92,20 +102,24 @@ export function ExerciseRow({
   return (
     <details>
       <summary className="exercise-summary">
-        <span className="exercise-preview" aria-hidden="true"><ExerciseVisual exercise={e} /></span>
+        <span className="exercise-preview" aria-hidden="true">
+          <ExerciseVisual exercise={e} />
+        </span>
         <span className="exercise-label">
-        {e.name}
-        {e.optional ? " · facultatif" : ""}
-        <small>
-          {e.cardio
-            ? "Durée libre · repère de " + e.reps + " min"
-            : e.sets +
-              (e.sets === 1 ? " série × " : " séries × ") +
-              e.reps +
-              (e.id === "glute-kickback" ? " rép. par côté · repos " : " rép. · repos ") +
-              e.rest +
-              " s"}
-        </small>
+          {e.name}
+          {e.optional ? " · facultatif" : ""}
+          <small>
+            {e.cardio
+              ? e.walk?.guided
+                ? totalMinutes(e.walk) + " min de paliers · durée libre"
+                : "Durée libre · repère de " + e.reps + " min"
+              : e.sets +
+                (e.sets === 1 ? " série × " : " séries × ") +
+                e.reps +
+                (e.id === "glute-kickback" ? " rép. par côté · repos " : " rép. · repos ") +
+                e.rest +
+                " s"}
+          </small>
         </span>
         <ChevronRight className="exercise-chevron" size={18} aria-hidden="true" />
       </summary>
@@ -130,44 +144,94 @@ type Props = {
 }
 export function Workout({ data, update, selected, select, complete, pending, storageError }: Props) {
   const [query, setQuery] = useState("")
-  if (data.active) return <Tracker draft={data.active} data={data} update={update} complete={complete} pending={pending} storageError={storageError} />
+  if (data.active)
+    return (
+      <Tracker
+        draft={data.active}
+        data={data}
+        update={update}
+        complete={complete}
+        pending={pending}
+        storageError={storageError}
+      />
+    )
   function launch(name: string, list: Exercise[]) {
-    const active = start(name, list)
-    update((s) => (s.active ? s : { ...s, active }))
+    const steps = list.map((e) => configureWalk(e))
+    if (!steps.length || !steps.every((e): e is Exercise => e !== null)) return
+    const active = start(name, steps)
+    const saved = new Map(steps.filter(isTreadmill).map((e) => [e.id, e.walk]))
+    update((s) =>
+      s.active
+        ? s
+        : {
+            ...s,
+            active,
+            exercises: s.exercises.map((e) => (saved.has(e.id) ? { ...e, walk: saved.get(e.id) } : e)),
+          },
+    )
     select(null)
   }
-  if (selected) return <PlanPreview key={selected.id} data={data} selected={selected} select={select} launch={launch} />
-  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim()
+  if (selected)
+    return <PlanPreview key={selected.id} data={data} selected={selected} select={select} launch={launch} />
+  const normalize = (value: string) =>
+    value
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim()
   const words = normalize(query).split(/\s+/).filter(Boolean)
   const matchesQuery = data.exercises.filter((e) => {
     const haystack = normalize([e.name, e.english, e.area].join(" "))
     return words.every((word) => haystack.includes(word))
   })
   return (
-      <>
-        <h1>Choisis ta séance</h1>
-        <PlanCards plans={data.plans} select={select} />
-        {!data.plans.length && <p>Crée ton premier programme dans les réglages.</p>}
-        <WeekExample plans={data.plans} select={select} />
-        <Advice />
-        <section className="panel">
-          <h2>Catalogue des exercices</h2>
-          <label className="catalog-search">
-            Rechercher une machine
-            <input type="search" placeholder="Nom, zone ou nom anglais…" value={query} onChange={(event) => setQuery(event.target.value)} />
-          </label>
-          <small role="status">{matchesQuery.length} exercice{matchesQuery.length !== 1 ? "s" : ""}</small>
-          {matchesQuery.map((e) => (
-            <ExerciseRow key={e.id} exercise={e} data={data} solo={() => launch(e.name, [e])} />
-          ))}
-          {!data.exercises.length ? <p>Ajoute un exercice dans les réglages.</p> : !matchesQuery.length && <p>Aucun résultat. Essaie un autre nom ou une autre zone.</p>}
-        </section>
-      </>
-    )
+    <>
+      <h1>Choisis ta séance</h1>
+      <PlanCards plans={data.plans} select={select} />
+      {!data.plans.length && <p>Crée ton premier programme dans les réglages.</p>}
+      <WeekExample plans={data.plans} select={select} />
+      <Advice />
+      <section className="panel">
+        <h2>Catalogue des exercices</h2>
+        <label className="catalog-search">
+          Rechercher une machine
+          <input
+            type="search"
+            placeholder="Nom, zone ou nom anglais…"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+        <small role="status">
+          {matchesQuery.length} exercice{matchesQuery.length !== 1 ? "s" : ""}
+        </small>
+        {matchesQuery.map((e) => (
+          <ExerciseRow key={e.id} exercise={e} data={data} solo={() => launch(e.name, [e])} />
+        ))}
+        {!data.exercises.length ? (
+          <p>Ajoute un exercice dans les réglages.</p>
+        ) : (
+          !matchesQuery.length && <p>Aucun résultat. Essaie un autre nom ou une autre zone.</p>
+        )}
+      </section>
+    </>
+  )
 }
-function PlanPreview({ data, selected, select, launch }: { data: State; selected: Plan; select: Props["select"]; launch: (name: string, list: Exercise[]) => void }) {
+function PlanPreview({
+  data,
+  selected,
+  select,
+  launch,
+}: {
+  data: State
+  selected: Plan
+  select: Props["select"]
+  launch: (name: string, list: Exercise[]) => void
+}) {
   // Les choix appartiennent à cette préparation et ne sont pas conservés après sa fermeture.
   const [bike, setBike] = useState(false)
+  const [walks, setWalks] = useState<Map<string, WalkForm>>(new Map())
+  const configure = (e: Exercise) => configureWalk(e, walks.get(e.id))
   const [excluded, setExcluded] = useState<string[]>([])
   function toggle(id: string) {
     setExcluded((values) => (values.includes(id) ? values.filter((key) => key !== id) : [...values, id]))
@@ -179,7 +243,9 @@ function PlanPreview({ data, selected, select, launch }: { data: State; selected
     data.exercises.find((e) => e.id === "bike")
   const available = programSteps(selected, data.exercises, !!alternative && bike, [])
   const positions = available.filter(pressStep)
-  const exercises = programSteps(selected, data.exercises, !!alternative && bike, excluded)
+  const exercises = available.filter((e) => !excluded.includes(e.id))
+  const steps = exercises.map(configure)
+  const valid = steps.every((e): e is Exercise => e !== null)
   const sets = exercises.reduce((total, e) => total + (e.cardio ? 0 : e.sets), 0)
   return (
     <div className="narrow stack">
@@ -205,12 +271,26 @@ function PlanPreview({ data, selected, select, launch }: { data: State; selected
         </div>
       )}
       {positions.length > 1 && <PressSelector positions={positions} excluded={excluded} toggle={toggle} />}
+      {exercises.filter(isTreadmill).map((e) => (
+        <WalkEditor
+          key={e.id}
+          exercise={e}
+          compact={exercises.length > 1}
+          form={walks.get(e.id)}
+          change={(form) => setWalks((prev) => new Map(prev).set(e.id, form))}
+        />
+      ))}
       {exercises.length === 1 && <CardioGuide exercise={exercises[0]} />}
       <Advice />
+      {!valid && (
+        <p className="warning" role="alert">
+          Vérifie les paliers du tapis avant de démarrer.
+        </p>
+      )}
       <button
-        disabled={!exercises.length}
+        disabled={!exercises.length || !valid}
         className="primary full start-plan"
-        onClick={() => launch(selected.name, exercises)}
+        onClick={() => valid && launch(selected.name, steps)}
       >
         <Play />
         Démarrer la séance
@@ -224,7 +304,7 @@ function PlanPreview({ data, selected, select, launch }: { data: State; selected
         )}
         {!exercises.length && <p>Sélectionne au moins une étape.</p>}
         {exercises.map((e) => (
-          <ExerciseRow key={e.id} data={data} exercise={e} />
+          <ExerciseRow key={e.id} data={data} exercise={configure(e) ?? e} />
         ))}
       </section>
     </div>
