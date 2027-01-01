@@ -432,7 +432,10 @@ test("tapis guidé, modifications, alerte, pause et reprise hors ligne", async (
   await page.clock.fastForward(61000)
   const alert = "Augmente la vitesse à 3,8 km/h et la pente à 1,5 %."
   await expect(page.getByText(alert)).toBeVisible()
-  if (chromium) await expect.poll(notifications).toEqual([alert])
+  if (chromium) {
+    await expect(page.getByText("Alerte transmise au navigateur")).toBeAttached()
+    await expect.poll(notifications).toEqual([alert])
+  }
   await fits(page)
   await page.screenshot({ path: info.outputPath("tapis.png") })
   await ready(page)

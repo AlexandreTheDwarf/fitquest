@@ -13,7 +13,7 @@ export function WalkAlerts({ draft, show }: { draft: Draft; show: boolean }) {
   const now = useClock()
   const { index } = phaseAt(walk, guideTime(step, step.ms + elapsed(draft, now)))
   const previous = useRef(index)
-  const [failed, setFailed] = useState(false)
+  const [delivery, setDelivery] = useState<"sent" | "failed">()
   const paused = draft.since === null
   const enabled = step.notify && !paused
   const message = instruction(walk, index)
@@ -22,16 +22,22 @@ export function WalkAlerts({ draft, show }: { draft: Draft; show: boolean }) {
     previous.current = index
     if (!enabled) return
     let current = true
-    void showWalkAlert(message, () => current).catch(() => {
-      if (current) setFailed(true)
-    })
+    setDelivery(undefined)
+    void showWalkAlert(message, () => current).then(
+      () => {
+        if (current) setDelivery("sent")
+      },
+      () => {
+        if (current) setDelivery("failed")
+      },
+    )
     return () => {
       current = false
     }
   }, [index, paused, enabled, message])
   useEffect(() => {
     if (enabled) {
-      setFailed(false)
+      setDelivery(undefined)
       return () => {
         void clearWalkAlert().catch(() => {})
       }
@@ -44,7 +50,12 @@ export function WalkAlerts({ draft, show }: { draft: Draft; show: boolean }) {
           Tapis · {message}
         </p>
       )}
-      {enabled && failed && (
+      {enabled && delivery === "sent" && (
+        <span className="visually-hidden" role="status">
+          Alerte transmise au navigateur
+        </span>
+      )}
+      {enabled && delivery === "failed" && (
         <small role="alert">
           Notification indisponible. Garde FitQuest au premier plan pour lire les paliers.
         </small>

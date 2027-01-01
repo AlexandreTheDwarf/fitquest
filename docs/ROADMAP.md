@@ -10,7 +10,7 @@
 - [x] Migration locale et sauvegardes de schémas 1 à 4, rejet d’entrées invalides, copie de secours, photos, test d’écriture bloquée ou en échec, conflit entre onglets et avertissement de fermeture.
 - [x] Installation guidée, cache vérifiable et réparable, reprise après mise à jour et séance sans réseau. Les 25 fichiers préchargés représentent environ 1,68 Mo avant compression, données personnelles exclues.
 - [x] Transition en local depuis le build de `main` au commit `784de90`, dans Chromium et WebKit. Vérification avec un profil fictif de la conservation de la clé d’origine, des soldes, des achats, des activités et d’un exercice personnalisé, puis export hors ligne.
-- [x] Contrôles locaux de la candidate avec npm ci, TypeScript, build Vite, 37 tests unitaires, 38 tests Chromium et 38 tests WebKit. Essais mobiles à 320 × 640, 360 × 800, 390 × 844 et 430 × 932. Vue large à 1366 × 900. Aucun changement de dépendance majeure. Deux avertissements Rollup concernent les commentaires de Zod.
+- [x] Contrôles locaux de la candidate avec npm ci, TypeScript, build Vite, 38 tests unitaires, 38 tests Chromium et 38 tests WebKit. Essais mobiles à 320 × 640, 360 × 800, 390 × 844 et 430 × 932. Vue large à 1366 × 900. Aucun changement de dépendance majeure. Deux avertissements Rollup concernent les commentaires de Zod.
 - [x] Contrôle de l’enchaînement des workflows. Le build Pages dépend de la validation avec les deux moteurs, puis le déploiement dépend du build. Voir les [contrôles avant publication](RELEASE_CHECKLIST.md).
 
 ## P1 — Progression, historique et réglages

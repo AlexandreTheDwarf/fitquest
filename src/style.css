@@ -1500,3 +1500,11 @@ button.primary:disabled {
 .gold i {
   background: linear-gradient(90deg, #ff9a63, #ffde93);
 }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
